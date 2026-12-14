@@ -37,3 +37,10 @@ added in the next commit, because a commit can't contain its own hash.
 - Ratio contributions keep three exact parts (rate, mix, interaction).
 - Refusals show fixed text; the model's refusal category, reason and tool errors are kept in the `submit` audit row for reviewers.
 - GitHub actions bumped to checkout@v7, setup-python@v7, setup-node@v7 (Node 20 deprecation); inputs checked against each v7 action.yml.
+- Olist CSVs copied from the v1 repo's `data/raw/` (v1 unchanged). Before loading, every file's row count matched the public Olist counts (orders 99,441, order_items 112,650, payments 103,886, reviews 99,224, customers 99,441, products 32,951, sellers 3,095, category translation 71).
+
+## First Tier 2 run (2026-12-14)
+- `make evals` on git ef2f67f, qwen2.5:7b, Apple M5 / 24 GB. Results: `evals/results/20261214T042202Z.json`. Numbers in the README Evals section.
+- Gate switched to `enforce: true` in the same commit, as planned. Thresholds unchanged. The holdout misses unsupported-number rate, citation coverage and top-3 accuracy, so CI fails until a new run meets them.
+- One holdout question (h05) hit the 180 s Ollama timeout and counts as a failure.
+- Only tuning answers were inspected to diagnose the misses (writer output format, see README). The holdout answers were not read.

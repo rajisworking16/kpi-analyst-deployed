@@ -112,7 +112,11 @@ def test_missing_metric_counts_as_failure():
         "unsupported_number_rate = None (max 0.05)", "citation_coverage = None (min 0.95)"]
 
 
-def test_this_repo_passes_while_not_enforced():
-    """The real repo: CI runs exactly this (needs full git history)."""
-    passed, msgs = check(Path(__file__).resolve().parents[1])
-    assert passed, msgs
+def test_this_repo_has_a_fresh_real_run():
+    """The real repo (needs full git history): a results file is committed, it is newer
+    than the watched code, and it ran on the real data. Whether it meets the thresholds
+    is the CI step `scripts.check_freshness`'s verdict, not this test's."""
+    _, msgs = check(Path(__file__).resolve().parents[1])
+    not_threshold = [m for m in msgs if "holdout:" not in m and "Eval gate" not in m
+                     and "fresh and meet" not in m]
+    assert not_threshold == [], msgs

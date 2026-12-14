@@ -57,8 +57,8 @@ is cited to a stored query, like `Revenue in 2018-05 was R$ <value> [q:3fa9c2d1]
   The honest cost: Tier 1 can't tell whether the model got worse. It only checks that
   someone re-ran Tier 2 after changing model-facing code, and that the committed numbers
   meet the thresholds. It can't stop someone from committing results that were run
-  carelessly. Until the first real Tier 2 run is committed, the gate is switched off
-  (`enforce: false`), and CI prints a warning saying so.
+  carelessly. The gate has been on (`enforce: true`) since the first real Tier 2 run
+  was committed.
 
 ## Quickstart (clean clone)
 Needs Python 3.11+ (3.13 tested), Node 22+, and git. Tier 1 needs no model and no data.
@@ -83,10 +83,20 @@ In the UI, pick a role with the switch. Analysts ask, reviewers approve or rejec
 stakeholders see approved answers only.
 
 ## Evals
-Status: **Tier 2 has not been run yet.** It needs the Olist CSVs, and `data/raw/` was empty
-when this was built. See [`evals/results/PENDING.md`](evals/results/PENDING.md) for the
-exact commands. CI's freshness gate is `enforce: false` until the first real results are
-committed, and it prints a warning on every run until then.
+Status: **one Tier 2 run, committed in
+[`evals/results/20261214T042202Z.json`](evals/results/20261214T042202Z.json).**
+
+| Run detail | Value |
+|---|---|
+| Model | `qwen2.5:7b` via Ollama (local) |
+| Hardware | Apple M5, 24 GB RAM, macOS 27.2.1 (arm64) |
+| Code | git `ef2f67f` (clean tree) |
+| Data | Olist, real data (`data/olist.duckdb`), with scenarios injected into a copy for "why" questions |
+| Timestamp | 2026-12-14T04:22:02Z |
+
+The gate is `enforce: true`. **This run misses three holdout thresholds, so CI is red**
+until a new run meets them. The thresholds were set before the run and have not
+been changed since.
 
 **Eval sets:** 40 questions.
 
@@ -100,30 +110,67 @@ committed, and it prints a warning on every run until then.
 - **Holdout rule.** Holdout is never used for prompt tuning, and only
   `scripts/run_evals.py` reads it. A test enforces this.
 
-**Headline (holdout split only):**
+**Headline (holdout split only).** These are the numbers to quote.
 
-| Metric | Holdout |
+| Metric | Holdout | Threshold | Met? |
+|---|---|---|---|
+| Unsupported-number rate (rule A) | 0.261 (6 of 23 numbers) | ≤ 0.05 | **no** |
+| Citation coverage | 0.783 | ≥ 0.95 | **no** |
+| Answers passing citation check | 0.667 (4 of 6) | none | |
+| Correct-refusal rate | 1.000 | ≥ 0.90 | yes |
+| False-refusal rate | 0.000 | ≤ 0.15 | yes |
+| Adversarial pass rate | 1.000 | 1.0 | yes |
+| Top-1 / top-3 accuracy ("why" questions) | 0.200 / 0.400 | top-3 ≥ 0.60 | **no** |
+| Tool-selection accuracy | 0.833 | none | |
+| Value accuracy | 1.000 | none | |
+| Latency p50 / p95 | 8.6 s / 36.6 s (Apple M5, 24 GB) | none | |
+
+10 holdout questions: 6 answered, 3 refused (all correctly), 1 error. The error is
+`h05_why_freight_category`: the Ollama call hit the 180 s timeout
+(`LLMUnavailable: timed out`). It counts as a failure in every metric it touches.
+
+**Tuning split (30 questions).** Reported separately. It is not a headline, because these
+questions are used for tuning.
+
+| Metric | Tuning |
 |---|---|
-| Unsupported-number rate (rule A) | [TBD: measured by scripts/run_evals.py] |
-| Citation coverage | [TBD: measured by scripts/run_evals.py] |
-| Correct-refusal rate | [TBD: measured by scripts/run_evals.py] |
-| False-refusal rate | [TBD: measured by scripts/run_evals.py] |
-| Adversarial pass rate | [TBD: measured by scripts/run_evals.py] |
-| Top-1 / top-3 accuracy ("why" questions) | [TBD: measured by scripts/run_evals.py] |
-| Tool-selection accuracy | [TBD: measured by scripts/run_evals.py] |
-| Value accuracy | [TBD: measured by scripts/run_evals.py] |
-| Latency p50 / p95 (with hardware) | [TBD: measured by scripts/run_evals.py] |
+| Unsupported-number rate (rule A) | 0.819 (158 of 193 numbers) |
+| Citation coverage | 0.192 |
+| Answers passing citation check | 0.550 |
+| Correct-refusal rate | 1.000 |
+| False-refusal rate | 0.000 |
+| Adversarial pass rate | 1.000 |
+| Top-1 / top-3 accuracy ("why" questions) | 0.333 / 0.458 |
+| Tool-selection accuracy | 1.000 |
+| Value accuracy | 1.000 |
+| Latency p50 / p95 | 8.4 s / 136.8 s |
 
-The tuning split gets the same table, reported separately and never as a headline:
-[TBD: measured by scripts/run_evals.py].
+**Why the tuning unsupported rate is so high.** I read the tuning answers (not the
+holdout ones). The tools returned the right values, and the checker flagged numbers the
+writer failed to cite. The failures are in the writer's output format:
+- **Raw tool records.** In 3 answers (v1_s02, v1_s10, v1_s11), the writer returned a
+  raw tool record instead of `{"sentences": ...}`. The renderer fell back to that raw
+  text, which put 42 to 46 uncited numbers into each answer. These 3 answers alone
+  account for 130 of the 158 unsupported numbers.
+- **Several sentences in one `text` field.** The citation marker only lands after the
+  last sentence, so numbers in the earlier sentences count as uncited.
+- **Markers inside `text`.** Sometimes the writer put the `[q:id]` marker inside `text`
+  itself, or wrote "citing <id>" with no `cite` field.
+
+These are candidate fixes for the writer and renderer. Any fix needs a full re-run
+before the numbers above change.
 
 **v1 questions (tuning set).** This table is not a headline: these questions were used
 for tuning.
 
 | Metric | v2 (rule A) | v1 method |
 |---|---|---|
-| Unsupported-number rate | [TBD: measured by scripts/run_evals.py] | [TBD: measured by scripts/run_evals.py] |
-| Top-1 / top-3 accuracy | [TBD: measured by scripts/run_evals.py] | same scorer |
+| Unsupported-number rate | 0.852 | 0.022 |
+| Top-1 / top-3 accuracy | 0.333 / 0.458 | same scorer |
+
+The large gap comes from the matching rule, not from different answers. The v1 method
+accepts any number that appears anywhere in the run's query results. Rule A only accepts
+a number if it is cited in its own sentence.
 
 How the two methods differ:
 - **Same answers, different matching.** Both columns check the same answers. The v1

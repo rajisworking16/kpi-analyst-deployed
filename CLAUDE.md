@@ -91,7 +91,7 @@ make mcp         # run MCP server (stdio)
 - Write tests alongside each module, not at the end.
 - Before claiming any step is done, run `make test`.
 - Port the v1 eval questions from the `ai-kpi-analyst` repo (12 questions) into `evals/golden.yaml` unchanged. Add new ones separately, so the v1 comparison stays fair. If a v1 question is outside the catalogue, its expected outcome is a refusal. Record that; don't quietly add a metric just to answer it.
-- The Ollama model name comes from config (`LLM_MODEL` in `.env`), default `qwen2.5:7b-instruct`.
+- The Ollama model name comes from config (`LLM_MODEL` in `.env`), default `qwen2.5:7b` (same tag v1 used, for a like-for-like comparison).
 - Stop and ask the owner before: adding any dependency that needs an API key, changing the two-tier eval design, or letting the LLM touch SQL in any way.
 - Keep README sections:
   - What it does

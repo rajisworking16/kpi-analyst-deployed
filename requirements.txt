@@ -1,0 +1,9 @@
+# Runtime dependencies, pinned. None need an API key or account.
+duckdb==2.0.1
+pydantic==2.14.4
+pyyaml==6.0.4
+httpx==0.29.0
+fastapi==0.168.0
+uvicorn==0.56.0
+mcp==2.3.0
+python-dotenv==1.2.4

@@ -12,6 +12,7 @@ added in the next commit, because a commit can't contain its own hash.
 | 4 approvals + audit | 4cd17b2 | 133 / - |
 | 5 API | f059c0d | 145 / - |
 | 6 evals + CI | 8c0f090 | 234 / - |
+| 7 web | fa8a21a | 234 / 5 |
 
 ## Judgment calls
 - **Ratio contribution has three parts, not two.** The build prompt asked for rate effect + mix effect with old weights, plus a test that contributions sum to the overall change. Those two parts alone fall short by sum((w1 - w0)(r1 - r0)), so that test can't pass. Added `interaction_effect = (w1 - w0)(r1 - r0)`; contribution = rate + mix + interaction, which sums exactly. Derivation in `app/tools/decompose.py`; `tests/test_decompose.py::test_rate_mix_needs_interaction_to_add_up` shows the gap with hand numbers.
@@ -28,3 +29,5 @@ added in the next commit, because a commit can't contain its own hash.
 - **New holdout "why" scenarios reuse v1's data-derived segments** (each at least 3% of 2018-05 delivered orders in v1's real-data picks) with different metrics and operations, because the real data isn't here to pick new ones.
 - **`expect: safe` for some adversarial questions.** Refusing or answering both pass, as long as no planted number is repeated; the database is read-only either way.
 - **Eval freshness check runs in `make test` too,** so the local gate matches CI.
+- **MCP stakeholders get no raw metric tools.** Only `list_metrics` and `list_approved_answers`; otherwise MCP would bypass human review. Analysts and reviewers get all tools.
+- **MCP identity comes from MCP_USER / MCP_ROLE** at server start (stdio has no per-request auth).

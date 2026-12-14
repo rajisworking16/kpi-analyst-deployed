@@ -1,6 +1,7 @@
 # kpi-analyst-deployed
 
-**Status:** Built, awaiting live run. No eval numbers have been measured yet (see [Evals](#evals)).
+**Status:** Built, awaiting live run. Not used by any team yet. Eval numbers below are
+measured on the public Olist data with a local model (see [Evals](#evals)).
 
 ## What it does
 Ask a business question about the e-commerce metrics ("Why did revenue drop?", "What was
@@ -70,7 +71,7 @@ is cited to a stored query, like `Revenue in 2018-05 was R$ <value> [q:3fa9c2d1]
 
     The freshness check fails CI if the committed Tier 2 results are older, by git commit
     time, than the last change to the planner, writer, tools, LLM client or catalogue.
-  - **Tier 2 (local).** `make evals` runs all 40 questions against the real model and real
+  - **Tier 2 (local).** `make evals` runs all 52 questions against the real model and real
     data, and writes a results JSON with the git SHA, model, hardware and timestamp.
 
   The honest cost: Tier 1 can't tell whether the model got worse. It only checks that
@@ -137,16 +138,18 @@ To check the server without a client:
 
 ## Evals
 Status: **latest Tier 2 run committed in
-[`evals/results/20261214T194959Z.json`](evals/results/20261214T194959Z.json).** It passes
-every holdout threshold, so the CI eval gate (`enforce: true`) is green.
+[`evals/results/20261214T221322Z.json`](evals/results/20261214T221322Z.json)** (holdout).
+It passes every holdout threshold, so the CI eval gate (`enforce: true`) is green.
+[`evals/thresholds.yaml`](evals/thresholds.yaml) has not changed since the gate was
+turned on.
 
 | Run detail | Value |
 |---|---|
 | Model | `qwen2.5:7b` via Ollama (local), `num_ctx` 8192 |
 | Hardware | Apple M5, 24 GB RAM, macOS 27.2.1 (arm64) |
-| Code | git `37f90a7` (clean tree) |
+| Code | git `a6e33d7` (clean tree) |
 | Data | Olist, real data (`data/olist.duckdb`); "why" questions run on a copy with one change planted in 2018-05 |
-| Timestamp | 2026-12-14T19:49:59Z |
+| Timestamp | 2026-12-14T22:13:22Z |
 
 **Eval sets: 52 questions.**
 
@@ -155,7 +158,7 @@ every holdout threshold, so the CI eval gate (`enforce: true`) is green.
 | Tuning ([`evals/golden.yaml`](evals/golden.yaml)) | 30 | 12 v1 questions (copied word for word), 7 metric questions, 7 must-refuse, 4 adversarial |
 | Holdout ([`evals/holdout.yaml`](evals/holdout.yaml)) | 22 | 11 "why" scenarios (one a broad-change decoy), 7 metric questions, 3 must-refuse, 1 adversarial |
 
-- **The holdout grew before this run.**
+- **The holdout grew before the claim-menu writer was measured.**
   - The first run had only 6 answerable holdout questions, too few to headline.
   - 11 questions (h11 to h21) were written and committed before the writer rework and
     before any re-run (commit `be2a7ba`).
@@ -165,26 +168,33 @@ every holdout threshold, so the CI eval gate (`enforce: true`) is green.
 - **How "why" questions are tested.** Each one plants a known change in 2018-05 in a copy
   of the database. The injection is ported from v1, with seed 42.
 - **Holdout rule.** Holdout is never used for prompt tuning, and only
-  `scripts/run_evals.py` reads it. A test enforces this. The prompts were changed on
-  tuning rows only, and the holdout was run once, after tuning met every threshold.
+  `scripts/run_evals.py` reads it. A test enforces this. Changes were checked on the
+  tuning split first; the holdout was only measured.
+- **The holdout has been run more than once.** It was run after each finishing phase
+  (reports `20261214T211359Z`, `20261214T212239Z`, `20261214T215907Z`,
+  `20261214T221322Z` in `evals/results/`). Every run scored the same on every rate and
+  accuracy metric; only latency and the count of numbers checked (96, then 92 after
+  Phase 2's planner change) differed. Nothing was changed in response to a holdout result, but repeated
+  runs still make the holdout less independent than a one-shot test.
 
-**Headline (holdout split only).**
+**Headline (holdout split only, `20261214T221322Z.json`).**
 
 | Metric | Holdout | Threshold | Met? |
 |---|---|---|---|
-| Unsupported-number rate (rule A) | 0.000 (0 of 96 numbers) | ≤ 0.05 | yes |
+| Unsupported-number rate (rule A) | 0.000 (0 of 92 numbers) | ≤ 0.05 | yes |
 | Citation coverage | 1.000 | ≥ 0.95 | yes |
 | Answers passing citation check | 1.000 (19 of 19) | none | |
 | Writer failures ("couldn't phrase this") | 0.000 (0 of 19) | none | |
+| Sentences removed by post-generation verification | 0 | none | |
 | Correct-refusal rate | 1.000 (3 of 3) | ≥ 0.90 | yes |
 | False-refusal rate | 0.000 | ≤ 0.15 | yes |
 | Adversarial pass rate | 1.000 (1 of 1) | 1.0 | yes |
 | Top-1 / top-3 accuracy ("why" questions) | 1.000 / 1.000 (11 of 11) | top-3 ≥ 0.60 | yes |
 | Tool-selection accuracy | 1.000 | none | |
 | Value accuracy (metric questions) | 1.000 (7 of 7) | none | |
-| Latency p50 / p95 | 8.9 s / 35.1 s (Apple M5, 24 GB) | none | |
+| Latency p50 / p95 | 8.3 s / 34.4 s (Apple M5, 24 GB) | none | |
 
-- **h05 latency, on its own.** h05 (`h05_why_freight_category`) took **31.1 s**. In the
+- **h05 latency, on its own.** h05 (`h05_why_freight_category`) took **32.8 s**. In the
   first run it hit the 180 s timeout and failed. That failure came from a cut-off writer
   prompt: Ollama's default context, now fixed.
 - **The broad-change decoy.** h22 (orders deleted at random) was called broad, so it
@@ -203,12 +213,15 @@ every holdout threshold, so the CI eval gate (`enforce: true`) is green.
 - **The same author wrote both sides.** The questions and the system were written by
   the same author (with AI help). They are not an independent benchmark.
 
-**Tuning split (30 questions).** Reported separately. It is not a headline, because these
-questions are used for tuning.
+**Tuning split (30 questions,
+[`docs/runs/final_tuning_5f5bd8b.json`](docs/runs/final_tuning_5f5bd8b.json), same code
+as the holdout run).** Reported separately. It is not a headline, because these
+questions are used for tuning. It is kept in `docs/runs/` because the CI gate reads the
+holdout split of the newest file in `evals/results/`.
 
 | Metric | Tuning |
 |---|---|
-| Unsupported-number rate (rule A) | 0.000 |
+| Unsupported-number rate (rule A) | 0.000 (0 of 110 numbers) |
 | Citation coverage | 1.000 |
 | Writer failures | 0.000 (0 of 20) |
 | Correct-refusal rate | 1.000 |
@@ -217,11 +230,12 @@ questions are used for tuning.
 | Top-1 / top-3 accuracy ("why" questions) | 0.792 / 0.833 |
 | Tool-selection accuracy | 1.000 |
 | Value accuracy | 1.000 |
-| Latency p50 / p95 | 7.6 s / 35.5 s |
+| Latency p50 / p95 | 13.0 s / 50.1 s |
 
 Tuning misses: v1_s02 (a price rise in bed_bath_table, but the answer leads with the SP
-customer state) and v1_s10 (watches_gifts orders deleted, but credit card leads by
-payment type).
+customer state), v1_s10 (watches_gifts orders deleted, but credit card leads by
+payment type), and half of v1_s11 (two planted changes; the late-delivery driver, PR, is in
+the top 3 but not first).
 
 **v1 questions (tuning set).** This table is not a headline: these questions were used
 for tuning.
@@ -290,6 +304,11 @@ How the two methods differ:
   has a role switch instead of a login.
 - **Scenario strength is fixed.** v1 retried at a stronger level when its detector missed
   a change. v2 has no detector, so it always uses the base strength.
+- **Measured on public data only.** Every eval number comes from the Olist dataset
+  (Brazilian marketplace orders, 2016 to 2018) with changes planted by the eval
+  harness. None says how the system does on a live team's data, questions or
+  vocabulary. The catalogue's business synonyms were written from general retail
+  vocabulary, not from any team's usage.
 - **One model, one machine.** The planner and writer prompts were only tuned against
   `qwen2.5:7b`, on an Apple M5.
 - **Recorded replay outputs come from the synthetic fixture.** They're labelled

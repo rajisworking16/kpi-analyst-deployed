@@ -139,7 +139,9 @@ To check the server without a client:
 ## Evals
 Status: **latest Tier 2 run committed in
 [`evals/results/20261214T221322Z.json`](evals/results/20261214T221322Z.json)** (holdout).
-It passes every holdout threshold, so the CI eval gate (`enforce: true`) is green.
+It passes every holdout threshold on 22 author-written holdout questions, so the CI eval
+gate (`enforce: true`) is green. The holdout questions were written by the author and may
+be easier than real user questions.
 [`evals/thresholds.yaml`](evals/thresholds.yaml) has not changed since the gate was
 turned on.
 
@@ -177,7 +179,8 @@ turned on.
   Phase 2's planner change) differed. Nothing was changed in response to a holdout result, but repeated
   runs still make the holdout less independent than a one-shot test.
 
-**Headline (holdout split only, `20261214T221322Z.json`).**
+**Headline (holdout split only, `20261214T221322Z.json`): 22 author-written holdout
+questions, which may be easier than real user questions.**
 
 | Metric | Holdout | Threshold | Met? |
 |---|---|---|---|
@@ -313,6 +316,10 @@ How the two methods differ:
   `qwen2.5:7b`, on an Apple M5.
 - **Recorded replay outputs come from the synthetic fixture.** They're labelled
   `db: fixture` and say nothing about quality on real data.
+
+## License
+The code is MIT licensed ([LICENSE](LICENSE)). The Olist dataset is not: it stays under
+CC BY-NC-SA 4.0 (non-commercial), and no data files are committed.
 
 ## Data license
 This repo uses the [Olist Brazilian E-Commerce Public Dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce),

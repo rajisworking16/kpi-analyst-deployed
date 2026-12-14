@@ -1,15 +1,20 @@
 # AI_WORKFLOW.md
 
-This repo was built with AI coding tools (Claude Code and Codex) and is being learned and rebuilt by hand by its owner. This file is the honest record of that.
+This repo was built with an AI coding tool (Claude Code) and is being learned and rebuilt by hand by its owner. This file is the honest record of that.
 
 ## Tools used
 | Tool | Used for |
 |---|---|
 | Claude Code | Built steps 1a to 8 (catalogue, tools, citations, planner/writer, approvals, API, evals + CI, web, MCP) from CLAUDE.md and the owner's decisions; see BUILD_LOG.md |
-| Codex | [fill in] |
 
 ## Where AI helped
-- [date] [module]: [what it produced]
+Codex is not listed: `AGENTS.md` exists so Codex could be used, but no commit, log or note in this repo shows Codex doing any work.
+
+- 2026-12-13, steps 1a to 8 (BUILD_LOG.md): Claude Code wrote the implementation from CLAUDE.md and the owner's decisions: DuckDB schema, loader and synthetic CI fixture; metric catalogue and Pydantic-validated tools; citation checker; planner, writer and pipeline; approval state machine and audit log; FastAPI API; eval harness (scenario injection ported from v1, replay recordings, freshness gate) and CI; React UI; MCP server. Tests at each step are listed in BUILD_LOG.md.
+- 2026-12-13, app/tools/decompose.py: found that the build prompt's rate + mix split could not sum to the overall change, and added the interaction term with a test that shows the gap (BUILD_LOG.md, judgment calls).
+- 2026-12-14, app/llm/client.py: diagnosed the silent prompt truncation (Ollama's default `num_ctx`) by comparing `prompt_eval_count` across context sizes (failure table below).
+- 2026-12-14, app/writer and app/tools/breakdown_change.py: built the claim-menu writer and base-share ranking after the template writer failed on tuning (owner approved; writer rework section below).
+- 2026-12-14, finishing phases 0 to 4 (docs/FINISHING_LOG.md): added mypy, the secret and data scan, the coverage floor and the UI build to CI; the stakeholder ask view; the MCP stdio smoke check; FIELD_NOTES.md; the README honesty pass.
 
 ## Where AI was wrong, and how it was caught
 | Date | Module | What was wrong | How it was caught (test / eval / review) | Fix |
@@ -87,6 +92,8 @@ section below):
   measured; those questions were committed before any run used them.
 
 ## What I rebuilt by hand
+Intentionally blank until the January 2027 rebuild-by-hand pass. No part of this project is interview-claimed until then.
+
 | Module | Date rebuilt | Can narrate? |
 |---|---|---|
 | Catalogue + typed tools | | |
@@ -98,4 +105,10 @@ section below):
 | MCP server | | |
 
 ## What I'd still not trust without review
-- [fill in honestly]
+- **All of the code, until I rebuild it.** As of 2026-12-14 no module has been rebuilt by hand (table above).
+- **Identity.** The API trusts `X-User` / `X-Role` headers and the MCP server trusts `MCP_ROLE`; there is no login (FIELD_NOTES.md, Authentication).
+- **Load and cost.** No rate limits or request queue; one local 7B model serves one request at a time well (FIELD_NOTES.md, Rate limits).
+- **Operations.** Local only, no structured logging, tracing or deployment setup (FIELD_NOTES.md, Logging, Deployment).
+- **Citation check blind spots.** Sign and direction words are not verified by the checker, and whole numbers 0 to 10 are skipped (README Limitations).
+- **Attribution edge cases.** `breakdown_change` can call a change concentrated when segments offset (v1_s10), and shares are approximate when segments overlap (README Limitations).
+- **The eval numbers as a quality claim.** 22 author-written holdout questions, run four times during finishing, one model on one machine, public data only. Not evidence of how it does on a real team's questions.

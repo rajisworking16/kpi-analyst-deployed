@@ -7,3 +7,4 @@ dist/
 *.duckdb
 *.sqlite
 !tests/fixtures/*.duckdb
+.coverage

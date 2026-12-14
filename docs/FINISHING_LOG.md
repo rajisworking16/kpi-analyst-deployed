@@ -83,3 +83,50 @@ earlier runs: `make test` ran on the same machine at the same time.
 | citation_coverage | 1.0 | min 0.95 | yes |
 | unsupported_number_rate | 0.0 | max 0.05 | yes |
 | sentences removed by verification | 0 | none | |
+
+## Phase 2: KPI selection
+
+### Category (c) failures to work from
+None. `tool_match` is false for 0 questions in every report: `20261214T194959Z.json`
+(tuning 30, holdout 22), `20261214T211359Z.json` and `20261214T212239Z.json`
+(holdout 22). `tool_selection_accuracy` is 1.0 in each. So this phase could only
+make KPI selection more general and check that nothing regressed; it could not fix
+a measured failure.
+
+### Mechanism added
+- **Business synonyms in the catalogue** (commit 635f819). Each metric and dimension
+  in `catalogue/metrics.yaml` has an `also_called` list (e.g. revenue: sales,
+  turnover; aov: basket size, average ticket). The planner prompt renders them next
+  to each definition and unit, replacing the six hard-coded pairs in the old rule 5.
+  A new metric's synonyms now reach the planner without a prompt edit.
+- **Unambiguous synonyms.** The catalogue validator (`app/catalogue/models.py`)
+  rejects a synonym that names two metrics or two dimensions, or another one's name
+  (`tests/test_catalogue.py`).
+- **Grain.** The catalogue declares `grain: month` (validated as the only allowed
+  value). The planner is told to refuse weekly, daily or custom-range questions as
+  out of catalogue, not approximate them (`tests/test_planner.py::test_prompt_renders_catalogue_synonyms_and_grain`).
+- **Regression the change caused, and its fix** (commits 1f377ac, 896a031). With the
+  new prompt, the planner fetched all five revenue breakdowns for a two-metric
+  question, and the writer then left the second metric out. Tuning top-3 fell from
+  0.833 to 0.792. Fix: `cover_every_metric` in `app/writer/claims.py` adds default
+  claims (change, plus the most concentrated breakdown) for any fetched metric the
+  model left out (`tests/test_writer.py`). Logged in AI_WORKFLOW.md.
+
+### Tuning checks (not headline numbers; reports in `docs/runs/`)
+| Report | git | top1 | top3 | tool selection | coverage | unsupported | writer failures |
+|---|---|---|---|---|---|---|---|
+| `evals/results/20261214T194959Z.json` (before) | 37f90a7 | 0.792 | 0.833 | 1.0 | 1.0 | 0.0 | 0.0 |
+| `docs/runs/phase2_tuning_635f819.json` | 635f819 | 0.792 | 0.792 | 1.0 | 1.0 | 0.0 | 0.0 |
+| `docs/runs/phase2_tuning_1f377ac.json` | 1f377ac | 0.792 | 0.792 | 1.0 | 1.0 | 0.0 | 0.0 |
+| `docs/runs/phase2_tuning_896a031.json` | 896a031 | 0.792 | 0.833 | 1.0 | 1.0 | 0.0 | 0.0 |
+
+### Exit check (`20261214T215907Z.json`, holdout 22, git 896a031, clean tree)
+| Metric | Value | Threshold | Met |
+|---|---|---|---|
+| top3_accuracy | 1.0 | min 0.60 | yes |
+| tool_selection_accuracy | 1.0 | none | |
+| citation_coverage | 1.0 | min 0.95 | yes |
+| unsupported_number_rate | 0.0 | max 0.05 | yes |
+
+Holdout top-3 was already 1.0 before this phase (`20261214T212239Z.json`), so the
+phase shows no regression, not an improvement.

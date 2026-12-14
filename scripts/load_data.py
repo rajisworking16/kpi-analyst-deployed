@@ -58,7 +58,8 @@ def table_counts(db_path: Path) -> dict[str, int]:
     con = duckdb.connect(str(db_path), read_only=True)
     try:
         names = [*RAW_TABLE_FILES, "order_lines"]
-        return {n: con.execute(f"SELECT COUNT(*) FROM {n}").fetchone()[0] for n in names}  # noqa: S608
+        counts = {n: con.execute(f"SELECT COUNT(*) FROM {n}").fetchone() for n in names}  # noqa: S608
+        return {n: row[0] if row else 0 for n, row in counts.items()}
     finally:
         con.close()
 

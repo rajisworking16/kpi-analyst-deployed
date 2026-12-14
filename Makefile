@@ -19,10 +19,12 @@ fixture:
 	$(PY) -m tests.fixtures.make_fixture
 
 test:
-	$(PY) -m pytest -q
+	$(PY) -m pytest -q --cov --cov-report=term
 	$(PY) -m ruff check .
+	$(PY) -m mypy
+	$(PY) -m scripts.check_secrets
 ifneq ($(HAS_WEB),)
-	cd web && npx vitest run && npx tsc --noEmit
+	cd web && npx vitest run && npx tsc --noEmit && npm run build
 else
 	@echo "web/ not built yet (step 7): skipping vitest and tsc"
 endif

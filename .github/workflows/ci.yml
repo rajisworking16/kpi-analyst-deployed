@@ -28,8 +28,14 @@ jobs:
       - name: ruff
         run: ruff check .
 
-      - name: pytest (fixture DB, catalogue templates, citation checker, replay, MCP)
-        run: python -m pytest -q
+      - name: mypy (Python types)
+        run: python -m mypy
+
+      - name: Secret and data scan (tracked files and full history)
+        run: python -m scripts.check_secrets --history
+
+      - name: pytest with coverage (fixture DB, catalogue templates, citation checker, golden replay, MCP)
+        run: python -m pytest -q --cov --cov-report=term
 
       - uses: actions/setup-node@v7
         if: hashFiles('web/package.json') != ''
@@ -52,6 +58,11 @@ jobs:
         if: hashFiles('web/package.json') != ''
         working-directory: web
         run: npx vitest run
+
+      - name: UI build
+        if: hashFiles('web/package.json') != ''
+        working-directory: web
+        run: npm run build
 
       # Last, so a red eval gate never hides lint, test or type-check results above.
       - name: Eval freshness and thresholds (rule C)

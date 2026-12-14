@@ -45,6 +45,8 @@ def segment_shares(contributions: list[Contribution], kind: str,
     total_abs = sum(abs(c.contribution) for c in contributions)
     out = {}
     for c in contributions:
+        change: float | None
+        base: float | None
         if kind == "share":
             change = abs(c.contribution) / total_abs * 100 if total_abs else None
             base = (c.value_a or 0.0) * 100

@@ -30,10 +30,19 @@ class ToolError(ValueError):
 
 @dataclass(frozen=True)
 class ToolContext:
-    """What a tool needs to run: a read-only DuckDB connection and the catalogue."""
+    """What a tool needs to run: a read-only DuckDB connection and the catalogue.
 
-    con: duckdb.DuckDBPyConnection
+    `con` is None only for list_metrics, which reads the catalogue alone.
+    """
+
+    con: duckdb.DuckDBPyConnection | None
     catalogue: Catalogue
+
+    @property
+    def db(self) -> duckdb.DuckDBPyConnection:
+        if self.con is None:
+            raise ToolError("this tool needs a database connection")
+        return self.con
 
 
 class QueryRecord(BaseModel):

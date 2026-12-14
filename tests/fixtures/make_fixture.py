@@ -52,7 +52,7 @@ def _id(prefix: str, n: int) -> str:
 def _rows(rng: random.Random) -> dict[str, list[tuple]]:
     """Generate all raw table rows. Pure function of the seeded rng."""
     sellers = [(_id("seller", i), f"{10000 + i}", "city", rng.choice(STATES)) for i in range(8)]
-    products = []
+    products: list[tuple] = []
     for i in range(20):
         category = list(CATEGORIES)[i % len(CATEGORIES)]
         products.append((_id("product", i), category, 40, 300, 2, 500, 20, 10, 15))

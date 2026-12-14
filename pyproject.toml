@@ -8,6 +8,18 @@ requires-python = ">=3.11"
 testpaths = ["tests"]
 pythonpath = ["."]
 
+# Coverage floor: set below the first measured total (91%, 2026-12-14), not tuned to it.
+[tool.coverage.run]
+source = ["app", "evals", "scripts"]
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = false
+
+[tool.mypy]
+files = ["app", "scripts", "evals", "tests/fixtures"]
+ignore_missing_imports = true
+
 [tool.ruff]
 line-length = 100
 target-version = "py311"

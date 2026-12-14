@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from app.tools.query import OVERALL_SEGMENT, cell_value, run_metric
 from app.tools.records import QueryRecord, ToolContext, ToolError, make_query_id, rnd
 from app.tools.validate import check_dimension, check_metric, check_month
@@ -25,7 +27,7 @@ def get_metric(
     if dimension is None:
         result["value"] = rnd(cell_value(m.kind, cells[OVERALL_SEGMENT]))
     else:
-        segments = [
+        segments: list[dict[str, Any]] = [
             {"segment": seg, "value": rnd(cell_value(m.kind, cell))}
             for seg, cell in cells.items()
         ]

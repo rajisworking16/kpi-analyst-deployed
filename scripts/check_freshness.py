@@ -87,7 +87,8 @@ def check(root: Path) -> tuple[bool, list[str]]:
         return True, msgs + [f"would fail: {p}" for p in problems]
     if problems:
         return False, [f"::error::{p}" for p in problems]
-    return True, [f"eval results are fresh and meet thresholds ({found[0].name})"]
+    name = found[0].name if found else "none"
+    return True, [f"eval results are fresh and meet thresholds ({name})"]
 
 
 def main(argv: list[str] | None = None) -> int:

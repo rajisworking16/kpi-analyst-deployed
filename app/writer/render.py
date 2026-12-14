@@ -72,6 +72,7 @@ def _level(res, record, claim) -> list[str]:
 
 def _segment_value(res, record, claim) -> list[str]:
     seg = find_segment(record, claim.segment or "")
+    assert seg is not None  # parse_claims rejected a claim naming an unknown segment
     return [f"{_label(res)} for {seg['segment']} ({_dimension(res, record)}) in "
             f"{res['month']} was {_v(res, 'value', seg['value'])}."]
 

@@ -19,7 +19,7 @@ import sqlite3
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from app.approvals.states import ApprovalError, Role, Status, next_status
 
@@ -165,7 +165,7 @@ class ApprovalStore:
         return [self._row(r) for r in rows]
 
     def audit_rows(self, answer_id: int | None = None) -> list[dict[str, Any]]:
-        sql, params = "SELECT * FROM audit_log", ()
+        sql, params = "SELECT * FROM audit_log", cast(tuple[Any, ...], ())
         if answer_id is not None:
             sql, params = sql + " WHERE answer_id = ?", (answer_id,)
         with self._tx() as con:

@@ -72,7 +72,9 @@ class Answer:
 
 def latest_month(ctx: ToolContext) -> str:
     """The newest order month in the data; used when the question gives no context."""
-    return ctx.con.execute("SELECT MAX(order_month) FROM order_lines").fetchone()[0]
+    row = ctx.db.execute("SELECT MAX(order_month) FROM order_lines").fetchone()
+    assert row is not None  # an aggregate always returns one row
+    return row[0]
 
 
 def run_plan(ctx: ToolContext, p: Plan) -> tuple[list[QueryRecord], list[str]]:

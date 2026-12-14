@@ -48,7 +48,7 @@ def run_metric(
 ) -> tuple[MetricTable, str]:
     """Run one metric for the given months. Returns (table, rendered SQL)."""
     sql = render_sql(ctx, metric, dimension)
-    rows = ctx.con.execute(sql, {"months": months}).fetchall()
+    rows = ctx.db.execute(sql, {"months": months}).fetchall()
     table: MetricTable = {}
     for period, segment, numerator, denominator in rows:
         table.setdefault(period, {})[segment] = Cell(

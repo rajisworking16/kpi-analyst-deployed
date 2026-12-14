@@ -21,12 +21,12 @@ fixture:
 test:
 	$(PY) -m pytest -q
 	$(PY) -m ruff check .
-	$(PY) -m scripts.check_freshness
 ifneq ($(HAS_WEB),)
 	cd web && npx vitest run && npx tsc --noEmit
 else
 	@echo "web/ not built yet (step 7): skipping vitest and tsc"
 endif
+	$(PY) -m scripts.check_freshness
 
 evals:
 	$(PY) -m scripts.run_evals

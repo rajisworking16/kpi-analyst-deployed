@@ -21,6 +21,7 @@ This repo was built with AI coding tools (Claude Code and Codex) and is being le
 | 2026-12-13 | tests/test_freshness.py (step 6, logged late) | Test commits used tiny Unix times (1000), which git rejects as a date | pytest (git commit exit 128) | Times offset from a realistic base |
 | 2026-12-13 | evals/scoring.py (step 6, logged late) | Segment matching had no trailing word boundary, so state `SP` would match "spread" | Self-review while writing `test_mentions_in_order_with_word_boundaries`, which now guards it | Trailing boundary, except for 8-character seller-id prefixes |
 | 2026-12-13 | app/mcp_server | A regex rewrite of the tool wrappers left unbalanced parentheses; a tool returning a list came back as one MCP content block per item | ruff (syntax error); `test_stakeholder_sees_only_approved_answers` | Wrappers rewritten by hand; the tool returns `{"answers": [...]}` |
+| 2026-12-14 | tests/test_freshness.py, CI | `test_this_repo_passes_while_not_enforced` asserted the real repo passes the gate, which only holds while `enforce: false`; it would fail the moment real results missed a threshold. Also put the gate step before tsc/Vitest, so a red gate skipped them | The first enforced run: the test failed locally, and CI run 49212100426 skipped tsc and Vitest | Test now checks only that a fresh real-data run is committed (threshold verdict left to the gate step); gate step moved last in CI and `make test` |
 
 ## What I rebuilt by hand
 | Module | Date rebuilt | Can narrate? |

@@ -31,9 +31,6 @@ jobs:
       - name: pytest (fixture DB, catalogue templates, citation checker, replay, MCP)
         run: python -m pytest -q
 
-      - name: Eval freshness and thresholds (rule C)
-        run: python -m scripts.check_freshness
-
       - uses: actions/setup-node@v7
         if: hashFiles('web/package.json') != ''
         with:
@@ -55,3 +52,8 @@ jobs:
         if: hashFiles('web/package.json') != ''
         working-directory: web
         run: npx vitest run
+
+      # Last, so a red eval gate never hides lint, test or type-check results above.
+      - name: Eval freshness and thresholds (rule C)
+        if: ${{ !cancelled() }}
+        run: python -m scripts.check_freshness

@@ -6,9 +6,9 @@ Data files are never committed; `data/` is gitignored.
 ## Download
 1. Go to https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce (free Kaggle account needed).
 2. Download and unzip the archive.
-3. Put these CSVs in `data/raw/`:
+3. Put these CSVs in `data/raw/` (the archive also has `olist_geolocation_dataset.csv`;
+   it isn't used and can be left out):
    - `olist_customers_dataset.csv`
-   - `olist_geolocation_dataset.csv`
    - `olist_order_items_dataset.csv`
    - `olist_order_payments_dataset.csv`
    - `olist_order_reviews_dataset.csv`

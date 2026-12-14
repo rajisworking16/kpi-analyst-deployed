@@ -25,6 +25,7 @@ This repo was built with AI coding tools (Claude Code and Codex) and is being le
 | 2026-12-14 | app/llm/client.py | Never set Ollama's `num_ctx`, so calls used its 4096-token default. The longest writer prompts (about 4,300 tokens: 5 breakdowns by seller id) were silently cut to 2,050 tokens, so the model never saw its instructions and echoed a query record back. That produced 3 of 20 tuning answers with 42-46 uncited numbers each, and the slowest writer calls | First Tier 2 run (tuning rows only); confirmed by re-sending the s02 prompt: `prompt_eval_count` 2,050 at the default, 4,308 with `num_ctx` 16384 | `num_ctx` (LLM_NUM_CTX, 8192) and `num_predict` set on every call; a prompt that might not fit is refused before sending; writer prompt trimmed to the fields it needs |
 | 2026-12-14 | app/writer | My first rework design (sentence templates with `{}` slots, the model choosing fields) failed: across four tuning iterations, 5 to 13 of 20 answers ended as "couldn't phrase this". The model typed numbers and segment names into templates and mismatched slots. See the table below | Tuning-split runs, iterations 1-4 (`writer_failure_rate`) | Owner approved replacing it with a fixed claim menu (the model picks claim types; code writes every sentence) plus base-share ranking in `breakdown_change` |
 | 2026-12-14 | app/planner/prompt.py, app/writer | Phase 2 moved business synonyms and the month grain into the catalogue and planner prompt. With the new prompt the planner broke "why did revenue drop and late deliveries rise?" down by all five revenue dimensions (not three); with eight results the writer picked only revenue claims and late deliveries went unmentioned. Tuning top-3 fell from 0.833 to 0.792 (`docs/runs/phase2_tuning_635f819.json` vs `evals/results/20261214T194959Z.json`) | Tuning-split run after the change, compared per question with the previous report | General coverage rule in `app/writer/claims.py::cover_every_metric`: a fetched metric with no claim gets default claims (its change and its most concentrated breakdown). Tuning top-3 back to 0.833 (`docs/runs/phase2_tuning_896a031.json`) |
+| 2026-12-14 | scripts/check_secrets.py, tests/test_check_secrets.py | Claude's test for the new secret scan held a literal PEM private-key header, so the scan's `--history` mode flagged the commit that added it (a6e33d7). Claude also chained `make test ... \| grep ... && git commit`, so the commit ran even though pytest had failed (f29fac5 was committed with that test red) | `make test` (the scan's own repo test, `test_this_repo_passes_with_history`) | The test builds the fake key text at runtime; the scanner skips its own source and test file, which hold patterns, not keys. a6e33d7 was not rewritten, because the final holdout report records that SHA. Commits are now made only after reading the test result |
 
 ## Writer rework: why free-text templates were dropped (2026-12-14)
 Goal: rule A by construction, so the model never writes a number. The first design had
@@ -54,6 +55,36 @@ What replaced it:
   whether a change is concentrated beyond the segment's share of the base (cutoff fixed
   in the catalogue before any run). Top-3 had been low because answers led with
   segments that are simply large (credit card is about 78% of orders).
+
+## Eval gate failure and fix (2026-12-14)
+The CI eval gate (`enforce: true`, thresholds in `evals/thresholds.yaml`, unchanged
+since) failed on the first real Tier 2 run. Every number below is copied from the
+holdout split of the named report in `evals/results/`.
+
+| Report | git | Holdout questions | Citation coverage (min 0.95) | Unsupported-number rate (max 0.05) | Top-3 (min 0.60) | Gate |
+|---|---|---|---|---|---|---|
+| `20261214T042202Z.json` | ef2f67f | 10 | 0.783 | 0.261 | 0.4 | fail |
+| `20261214T194959Z.json` | 37f90a7 | 22 | 1.0 | 0.0 | 1.0 | pass |
+| `20261214T211359Z.json` (finishing Phase 0) | 6fca240 | 22 | 1.0 | 0.0 | 1.0 | pass |
+| `20261214T221322Z.json` (final) | a6e33d7 | 22 | 1.0 | 0.0 | 1.0 | pass |
+
+What failed, and what fixed it (details in the table above and the writer rework
+section below):
+- **Cut-off prompts.** Ollama's default 4096-token context silently truncated the
+  longest writer prompts. Fixed by setting `num_ctx` and refusing prompts that might
+  not fit.
+- **The model wrote numbers.** The free-text writer dropped or misplaced citations.
+  Fixed by construction: the model picks claims from a menu, and code writes every
+  sentence and number. Post-generation verification (`app/citations/verify.py`) now
+  also removes any sentence it can't trace, though evals score the draft before
+  removal, so it can't improve the metrics.
+- **Ranking by size, not by change.** Top-3 was low because answers led with large
+  segments. Fixed in `breakdown_change` with a base-share comparison and a cutoff set
+  before any run.
+- **What did not happen:** no threshold was changed, `enforce` was never set to false
+  after the first committed run, and holdout questions were never used for tuning. The
+  holdout did grow (6 to 18 answerable questions) before the claim-menu writer was
+  measured; those questions were committed before any run used them.
 
 ## What I rebuilt by hand
 | Module | Date rebuilt | Can narrate? |

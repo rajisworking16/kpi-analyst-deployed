@@ -150,3 +150,40 @@ phase shows no regression, not an improvement.
 
 Checks at the end of Phase 3: `make test` (307 pytest, ruff clean, 9 Vitest, tsc,
 freshness passes on `20261214T215907Z.json`); `npm run build` passes.
+
+## Phase 4: CI, clean clone, honesty pass
+
+### CI (`.github/workflows/ci.yml`, mirrored in `make test`)
+| Check | Before | Now |
+|---|---|---|
+| Lint | ruff | ruff |
+| Types | tsc only (Python not measured) | tsc + mypy (`[tool.mypy]` in pyproject.toml); 14 mypy errors fixed with annotations and asserts, no behaviour change |
+| Tests | pytest, Vitest | pytest, Vitest |
+| Coverage | not measured | pytest-cov, floor 85% (set below the first measured total, 90.51%, not tuned to it) |
+| Golden replay | `tests/test_replay.py` in pytest | unchanged |
+| Secret scan | none | `scripts/check_secrets.py --history`: data/.env/database files, key patterns in tracked files and every committed line |
+| UI build | not in CI | `npm run build` |
+| Eval gate | `scripts.check_freshness`, last step | unchanged |
+
+`evals/thresholds.yaml`: 0 diff lines since b6dac4b, the commit that set `enforce: true`.
+
+### Final eval reports
+- Holdout: `evals/results/20261214T221322Z.json` (git a6e33d7, clean): citation
+  coverage 1.0, unsupported-number rate 0.0, top-3 1.0, every threshold met.
+- Tuning: `docs/runs/final_tuning_5f5bd8b.json` (same code; 5f5bd8b only adds the
+  holdout report): top-1 0.792, top-3 0.833.
+
+### Clean-clone check (README only, clone of 0efe9d4 into a temp dir)
+| Step (from README) | Result |
+|---|---|
+| `make setup` | passed |
+| `make test` | passed: 310 pytest, coverage 90.51%, ruff, mypy, secret scan, 9 Vitest, tsc, UI build, freshness |
+| `cp .env.example .env`; CSVs into `data/raw/`; `make data` | passed (CSVs copied from the local download instead of Kaggle) |
+| `make dev` | API on :8000 and web on :5173 started |
+| Stakeholder asks "What was revenue in 2018-05?" through the web proxy | pending, no answer shown; after reviewer approval: "Revenue in 2018-05 was R$ 977,544.69 [q:6010260f]." with source `6010260f` |
+| Stakeholder asks "What was our profit margin last month?" | refused at once with the fixed out-of-catalogue text, no numbers |
+| `cd web && npm run build` | passed |
+| `.venv/bin/python -m scripts.mcp_smoke` | listed 5 tools, `get_metric` returned a value with `[q:6010260f]` |
+
+Fixed after the check: `scripts/get_data.md` listed `olist_geolocation_dataset.csv`
+as required, but `make data` doesn't use it. It now says the file can be left out.

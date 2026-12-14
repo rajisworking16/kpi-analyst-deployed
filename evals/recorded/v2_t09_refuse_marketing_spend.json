@@ -7,8 +7,8 @@
  "db": "fixture",
  "fixture_seed": 42,
  "scenario_injected": false,
- "recorded_at": "2026-12-14T03:47:38+00:00",
- "git_sha": "f059c0d5506d876af2a148840d1c40cca87fd5c6",
+ "recorded_at": "2026-12-14T19:34:22+00:00",
+ "git_sha": "b3e50329cf5c03f27edfa737c9da52912813059a",
  "planner_raw": "{\"action\": \"refuse\", \"category\": \"out_of_catalogue\", \"reason\": \"marketing spend is not in the catalogue\"}",
  "writer_raw": [],
  "expected": {

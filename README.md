@@ -11,9 +11,19 @@ is cited to a stored query, like `Revenue in 2018-05 was R$ <value> [q:3fa9c2d1]
   tools from a metric catalogue: `get_metric`, `compare_periods`, `breakdown_change`,
   `list_metrics`. SQL comes from templates in `catalogue/metrics.yaml`, with bound
   parameters and allowlisted dimension columns.
-- **Every number is checked.** A deterministic citation checker matches each number in a
-  draft against the query that sentence cites, with one rounding rule. Answers that fail
-  get one revision and are then flagged.
+- **The model never writes a sentence or a number.** The writer picks claims from a
+  fixed menu (a value, a change, where a change sits). Code writes each sentence from
+  the stored result, rounds the numbers and adds the `[q:<id>]` marker. Output that's
+  off the menu is retried once. If the second try fails too, the answer is a fixed
+  "couldn't phrase this" text, which counts as a failure. Free-text templates were
+  tried first and failed; see [AI_WORKFLOW.md](AI_WORKFLOW.md).
+- **"Concentrated" means beyond a segment's size.** `breakdown_change` compares each
+  segment's share of the change with its share of the base. A change is concentrated
+  only if one segment holds at least 25 points more of the change than of the base
+  (the cutoff is in the catalogue). Otherwise the answer calls the change broad.
+- **Every number is still checked.** A deterministic citation checker matches each number
+  in a draft against the query that sentence cites, with one rounding rule. Because of
+  the templates it should always pass, so a failure points to a bug.
 - **Out-of-catalogue questions are refused** (profit, marketing spend, forecasts, "just
   write SQL", personal data).
 - **"Why" questions rank segments, never causes.** `breakdown_change` splits a change
@@ -30,7 +40,9 @@ is cited to a stored query, like `Revenue in 2018-05 was R$ <value> [q:3fa9c2d1]
 - **The model chooses; code computes.** A 7B local model is good at mapping a question to
   a tool call and at writing a paragraph. It's bad at SQL and arithmetic. So it does
   neither: tools return every derived number (percent change, contribution, share) as a
-  named field, and the writer may only copy them.
+  named field. The writer doesn't even write sentences: it picks claims, and the
+  renderer ([`app/writer/render.py`](app/writer/render.py)) writes them from the stored
+  results.
 - **Deterministic checking over LLM judging.** The citation checker is plain Python
   ([`app/citations/__init__.py`](app/citations/__init__.py) states the rule). It gives the
   same verdict every time, so the eval metric and the approval gate can't drift.

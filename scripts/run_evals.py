@@ -2,6 +2,9 @@
 
     python -m scripts.run_evals                     # needs Ollama and data/olist.duckdb
     python -m scripts.run_evals --hardware-note "M2 Pro, 32 GB"
+    python -m scripts.run_evals --split tuning --out /tmp/iter   # tuning only, to iterate
+
+A tuning-only run has no holdout metrics, so the CI gate never accepts it.
 
 HOLDOUT RULE: evals/holdout.yaml is read by this script only, to measure. It is never
 used to tune prompts, the planner, the writer or the catalogue. Do not change a prompt
@@ -73,7 +76,8 @@ def _fmt(x: Any) -> str:
 
 def markdown_summary(result: dict[str, Any]) -> str:
     keys = ["n_questions", "unsupported_number_rate", "citation_coverage",
-            "correct_refusal_rate", "false_refusal_rate", "adversarial_pass_rate",
+            "correct_refusal_rate", "false_refusal_rate", "writer_failure_rate",
+            "adversarial_pass_rate",
             "top1_accuracy", "top3_accuracy", "tool_selection_accuracy", "value_accuracy",
             "latency_p50_s", "latency_p95_s"]
     s = result["splits"]
@@ -99,6 +103,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--hardware-note", default="")
     parser.add_argument("--out", type=Path, default=RESULTS_DIR)
     parser.add_argument("--limit", type=int, default=None, help="first N per split (smoke)")
+    parser.add_argument("--split", choices=["both", "tuning", "holdout"], default="both")
     args = parser.parse_args(argv)
 
     settings = Settings.from_env()
@@ -108,7 +113,11 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     llm = make_llm(settings)
 
-    questions = load_holdout()[: args.limit] + load_tuning()[: args.limit]
+    questions = []
+    if args.split in ("both", "holdout"):
+        questions += load_holdout()[: args.limit]
+    if args.split in ("both", "tuning"):
+        questions += load_tuning()[: args.limit]
     rows = []
     with tempfile.TemporaryDirectory() as workdir:
         for i, q in enumerate(questions, 1):
@@ -126,6 +135,7 @@ def main(argv: list[str] | None = None) -> int:
         "hardware": hardware_note(args.hardware_note),
         "timestamp": now.isoformat(timespec="seconds"),
         "db_label": args.db_label,
+        "splits_run": args.split,
         "splits": {
             "holdout": aggregate([r for r in rows if r["split"] == "holdout"]),
             "tuning": aggregate([r for r in rows if r["split"] == "tuning"]),

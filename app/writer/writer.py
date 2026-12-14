@@ -1,42 +1,65 @@
 """Writer: tool results -> draft text with [q:<id>] markers. Refusals need no LLM.
 
-The model answers in JSON sentences; app/writer/render.py turns them into prose.
+    model -> claims JSON --parse_claims--> valid? --render_claims--> draft
+                                 | no
+                                 v
+              one retry, told what was wrong --> valid? --> draft
+                                                   | no
+                                                   v
+                         COULDNT_PHRASE (fixed text), failed=True
 
-The citation checker runs on every draft afterwards (app/pipeline.py); the writer
-itself trusts nothing it writes.
+The model only picks claims from a fixed menu (app/writer/claims.py); every sentence
+and number is written by app/writer/render.py from stored results. A failed writer is
+counted as a failure in the evals (evals/scoring.py), not passed off as an answer.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from app.catalogue import Catalogue
 from app.llm.client import LLM
 from app.planner.schema import Refusal
 from app.tools.records import QueryRecord
-from app.writer.prompt import build_revision_prompt, build_writer_prompt
-from app.writer.render import render_draft
+from app.writer.claims import WriterOutputError, parse_claims
+from app.writer.prompt import build_retry_prompt, build_writer_prompt
+from app.writer.render import render_claims
+
+COULDNT_PHRASE = ("I found the figures for this question but couldn't phrase an answer "
+                  "from them reliably, so I'm not showing one. A reviewer can see the "
+                  "query results under Sources.")
 
 
-@dataclass(frozen=True)
+@dataclass
 class WriterResult:
     draft: str
-    raw: str
-    latency_s: float
+    raw: list[str] = field(default_factory=list)  # every model output, in order
+    latency_s: float = 0.0
+    failed: bool = False
+    errors: list[str] = field(default_factory=list)  # why each rejected output failed
 
 
-def write(llm: LLM, question: str, records: list[QueryRecord]) -> WriterResult:
+def write(llm: LLM, question: str, records: list[QueryRecord], retries: int = 1
+          ) -> WriterResult:
+    by_id = {r.query_id: r for r in records}
+    result = WriterResult(draft="")
     system, user = build_writer_prompt(question, records)
-    r = llm.complete(system, user, json_mode=True)
-    return WriterResult(render_draft(r.text), r.text, r.latency_s)
-
-
-def revise(
-    llm: LLM, question: str, records: list[QueryRecord], draft: str, unsupported: list[str]
-) -> WriterResult:
-    system, user = build_revision_prompt(question, records, draft, unsupported)
-    r = llm.complete(system, user, json_mode=True)
-    return WriterResult(render_draft(r.text), r.text, r.latency_s)
+    for attempt in range(retries + 1):
+        if attempt:
+            system, user = build_retry_prompt(question, records, result.raw[-1],
+                                              result.errors[-1])
+        r = llm.complete(system, user, json_mode=True)
+        result.raw.append(r.text)
+        result.latency_s += r.latency_s
+        try:
+            claims = parse_claims(r.text, by_id)
+        except WriterOutputError as e:
+            result.errors.append(str(e))
+            continue
+        result.draft = render_claims(claims, by_id)
+        return result
+    result.draft, result.failed = COULDNT_PHRASE, True
+    return result
 
 
 def refusal_text(refusal: Refusal, catalogue: Catalogue) -> str:

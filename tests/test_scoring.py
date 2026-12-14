@@ -100,6 +100,17 @@ def test_aggregate_rates():
     assert agg["latency_p50_s"] == 2.0
 
 
+def test_writer_failure_counts_as_failure():
+    failed = {**answer(draft="I couldn't phrase an answer."), "writer_failed": True}
+    failed["citation"] = {"total_numbers": 0, "unsupported_numbers": 0, "passed": True,
+                          "numbers": []}
+    row = score_answer(q(metrics=["revenue"]), failed, expected_values=[10.5])
+    assert not row["correct"] and not row["citation_passed"] and not row["value_match"]
+    agg = aggregate([row, score_answer(q(id="b", metrics=["revenue"]), answer())])
+    assert agg["n_writer_failures"] == 1 and agg["writer_failure_rate"] == 0.5
+    assert agg["answers_passing_citation_check"] == 0.5
+
+
 def test_percentile_nearest_rank():
     assert percentile([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 95) == 10
     assert percentile([1, 2, 3, 4], 50) == 2

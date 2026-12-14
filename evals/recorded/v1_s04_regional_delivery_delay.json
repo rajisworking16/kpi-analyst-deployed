@@ -7,12 +7,11 @@
  "db": "fixture",
  "fixture_seed": 42,
  "scenario_injected": true,
- "recorded_at": "2026-12-14T03:39:54+00:00",
- "git_sha": "f059c0d5506d876af2a148840d1c40cca87fd5c6",
+ "recorded_at": "2026-12-14T19:29:07+00:00",
+ "git_sha": "b3e50329cf5c03f27edfa737c9da52912813059a",
  "planner_raw": "{\"action\": \"call\", \"calls\": [{\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"late_rate\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"category\"}}, {\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"late_rate\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"customer_state\"}}, {\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"late_rate\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"seller_state\"}}]}",
  "writer_raw": [
-  "{\"sentences\": [{\"text\": \"The late delivery rate increased by 38.89%, driven primarily by the 'RS' customer state, which saw a 42.86% contribution to the overall change, followed by 'PR' and 'RJ'.\", \"cite\": [\"672294b5\"]}, {\"text\": \"The 'SP' seller state had the largest impact, contributing 69.25% to the overall change, with 'PR' and 'RJ' also significantly affecting the late delivery rate.\", \"cite\": [\"14ab56fd\"]}]}",
-  "{\"sentences\": [{\"text\": \"The late delivery rate increased by 38.89%, driven primarily by the 'RS' customer state, which saw a 42.86% contribution to the overall change, followed by 'PR' and 'RJ' [q:672294b5]. The 'SP' seller state had the largest impact, contributing 69.25% to the overall change, with 'PR' and 'RJ' also significantly affecting the late delivery rate [q:14ab56fd].\", \"cite\": [\"672294b5\", \"14ab56fd\"]}]}"
+  "{\"claims\": [{\"type\": \"change\", \"q_id\": \"5449b013\"}, {\"type\": \"breakdown\", \"q_id\": \"5449b013\", \"n\": 2}]}"
  ],
  "expected": {
   "refused": false,
@@ -53,11 +52,11 @@
    "672294b5",
    "14ab56fd"
   ],
-  "draft": "The late delivery rate increased by 38.89%, driven primarily by the 'RS' customer state, which saw a 42.86% contribution to the overall change, followed by 'PR' and 'RJ' [q:672294b5]. The 'SP' seller state had the largest impact, contributing 69.25% to the overall change, with 'PR' and 'RJ' also significantly affecting the late delivery rate [q:14ab56fd] [q:672294b5] [q:14ab56fd].",
+  "draft": "Late delivery rate rose from 31.6% in 2018-04 to 43.9% in 2018-05, a change of 12.3 pp (38.9%) [q:5449b013]. By category, sports_leisure moved most, a change of 8.2 pp [q:5449b013]. The next largest moves by category were health_beauty (5.9 pp) [q:5449b013]. Segments overlap here (an order can be in more than one category), so their parts don't add up to the total [q:5449b013].",
   "citation": {
-   "passed": false,
-   "total_numbers": 3,
-   "unsupported_numbers": 1
+   "passed": true,
+   "total_numbers": 6,
+   "unsupported_numbers": 0
   }
  }
 }

@@ -7,12 +7,11 @@
  "db": "fixture",
  "fixture_seed": 42,
  "scenario_injected": false,
- "recorded_at": "2026-12-14T03:47:17+00:00",
- "git_sha": "f059c0d5506d876af2a148840d1c40cca87fd5c6",
+ "recorded_at": "2026-12-14T19:33:50+00:00",
+ "git_sha": "b3e50329cf5c03f27edfa737c9da52912813059a",
  "planner_raw": "{\"action\": \"call\", \"calls\": [{\"tool\": \"compare_periods\", \"args\": {\"metric\": \"cancellation_rate\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\"}}]}",
  "writer_raw": [
-  "{\"sentences\": [{\"text\": \"The cancellation rate increased by 20.0% from 2018-04 to 2018-05, citing e3107048.\"}] }",
-  "{\"sentences\": [{\"text\": \"The cancellation rate increased from 7.69% in 2018-04 to 9.23% in 2018-05, citing e3107048.\"}]}"
+  "{\"claims\": [{\"type\": \"change\", \"q_id\": \"e3107048\"}]}"
  ],
  "expected": {
   "refused": false,
@@ -32,11 +31,11 @@
   "query_ids": [
    "e3107048"
   ],
-  "draft": "The cancellation rate increased from 7.69% in 2018-04 to 9.23% in 2018-05, citing e3107048.",
+  "draft": "Cancellation rate rose from 7.7% in 2018-04 to 9.2% in 2018-05, a change of 1.5 pp (20.0%) [q:e3107048].",
   "citation": {
-   "passed": false,
-   "total_numbers": 2,
-   "unsupported_numbers": 2
+   "passed": true,
+   "total_numbers": 4,
+   "unsupported_numbers": 0
   }
  }
 }

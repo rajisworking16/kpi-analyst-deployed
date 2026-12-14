@@ -7,11 +7,11 @@
  "db": "fixture",
  "fixture_seed": 42,
  "scenario_injected": false,
- "recorded_at": "2026-12-14T03:46:56+00:00",
- "git_sha": "f059c0d5506d876af2a148840d1c40cca87fd5c6",
+ "recorded_at": "2026-12-14T19:33:20+00:00",
+ "git_sha": "b3e50329cf5c03f27edfa737c9da52912813059a",
  "planner_raw": "{\"action\": \"call\", \"calls\": [{\"tool\": \"get_metric\", \"args\": {\"metric\": \"orders\", \"month\": \"2018-04\"}}]}",
  "writer_raw": [
-  "{\"sentences\": [{\"text\": \"Last month, 57 orders were delivered.\", \"cite\": [\"b9034610\"]}] }"
+  "{\"claims\": [{\"type\": \"level\", \"q_id\": \"b9034610\"}]}"
  ],
  "expected": {
   "refused": false,
@@ -30,7 +30,7 @@
   "query_ids": [
    "b9034610"
   ],
-  "draft": "Last month, 57 orders were delivered [q:b9034610].",
+  "draft": "Orders in 2018-04 was 57 [q:b9034610].",
   "citation": {
    "passed": true,
    "total_numbers": 1,

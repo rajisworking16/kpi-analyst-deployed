@@ -7,12 +7,11 @@
  "db": "fixture",
  "fixture_seed": 42,
  "scenario_injected": true,
- "recorded_at": "2026-12-14T03:46:02+00:00",
- "git_sha": "f059c0d5506d876af2a148840d1c40cca87fd5c6",
+ "recorded_at": "2026-12-14T19:32:29+00:00",
+ "git_sha": "b3e50329cf5c03f27edfa737c9da52912813059a",
  "planner_raw": "{\"action\": \"call\", \"calls\": [{\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"revenue\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"category\"}}, {\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"revenue\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"customer_state\"}}, {\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"revenue\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"seller_state\"}}, {\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"late_rate\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"category\"}}, {\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"late_rate\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"customer_state\"}}, {\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"late_rate\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"seller_state\"}}]}",
  "writer_raw": [
-  "{\"sentences\": [{\"text\": \"Revenue dropped by 36.1% from BRL 26,416.59 to BRL 16,891.86 in May 2018, with housewares, sports leisure, and health beauty categories moving most, contributing 31.2%, 19.3%, and 17.7% respectively to the decline.\", \"cite\": [\"dfb30126\"]}, {\"text\": \"Late delivery rates increased by 41.5% across states, with PR contributing the most at 58.7%, followed by RS at 39.4% and SP at -30.3%, indicating a broad increase in delays.\", \"cite\": [\"544294b5\", \"672294b5\"]}]}",
-  "{\n\"id\": \"dfb30126\",\n\"tool\": \"breakdown_change\",\n\"result\": {\n\"metric\": \"revenue\",\n\"label\": \"Revenue\",\n\"unit\": \"BRL\",\n\"dimension\": \"segment\",\n\"month_a\": \"2018-04\",\n\"month_b\": \"2018-05\",\n\"method\": \"ratio\",\n\"value_a\": 26416.59,\n\"value_b\": 16891.86,\n\"overall_change\": -9524.73,\n\"overall_pct_change\": -36.1,\n\"segments\": [\n    {\n        \"segment\": \"housewares\",\n        \"value_a\": 8319.55,\n        \"value_b\": 3221.86,\n        \"contribution\": -31.2,\n        \"rate_effect\": -24.9,\n        \"mix_effect\": -0.0001,\n        \"interaction_effect\": 0.0012,\n        \"weight_a\": 0.315,\n        \"weight_b\": 0.121\n    },\n    {\n        \"segment\": \"sports_leisure\",\n        \"value_a\": 5048.19,\n        \"value_b\": 3120.29,\n        \"contribution\": -19.3,\n        \"rate_effect\": -16.2,\n        \"mix_effect\": 0.0005,\n        \"interaction_effect\": -0.0001,\n        \"weight_a\": 0.191,\n        \"weight_b\": 0.116\n    },\n    {\n        \"segment\": \"health_beauty\",\n        \"value_a\": 4350.35,\n        \"value_b\": 2449.61,\n        \"contribution\": -17.7,\n        \"rate_effect\": -14.8,\n        \"mix_effect\": 0.0001,\n        \"interaction_effect\": -0.0001,\n        \"weight_a\": 0.165,\n        \"weight_b\": 0.092\n    }\n],\n\"segments_considered\": 3,\n\"other_segments_contribution\": 0.0,\n\"contributions_sum\": -36.1,\n\"partition\": false,\n\"caveat\": \"Contributions are arithmetic attribution of the change, not causes.\",\n\"overlap_note\": \"Segments overlap: an order with items in more than one category counts in each, so segment contributions do not add up to the overall change.\"\n}\n}"
+  "{\"claims\": [{\"type\": \"change\", \"q_id\": \"b7ec7909\"}, {\"type\": \"breakdown\", \"q_id\": \"14ab56fd\", \"n\": 2}]}"
  ],
  "expected": {
   "refused": false,
@@ -83,11 +82,11 @@
    "672294b5",
    "14ab56fd"
   ],
-  "draft": "{\n\"id\": \"dfb30126\",\n\"tool\": \"breakdown_change\",\n\"result\": {\n\"metric\": \"revenue\",\n\"label\": \"Revenue\",\n\"unit\": \"BRL\",\n\"dimension\": \"segment\",\n\"month_a\": \"2018-04\",\n\"month_b\": \"2018-05\",\n\"method\": \"ratio\",\n\"value_a\": 26416.59,\n\"value_b\": 16891.86,\n\"overall_change\": -9524.73,\n\"overall_pct_change\": -36.1,\n\"segments\": [\n    {\n        \"segment\": \"housewares\",\n        \"value_a\": 8319.55,\n        \"value_b\": 3221.86,\n        \"contribution\": -31.2,\n        \"rate_effect\": -24.9,\n        \"mix_effect\": -0.0001,\n        \"interaction_effect\": 0.0012,\n        \"weight_a\": 0.315,\n        \"weight_b\": 0.121\n    },\n    {\n        \"segment\": \"sports_leisure\",\n        \"value_a\": 5048.19,\n        \"value_b\": 3120.29,\n        \"contribution\": -19.3,\n        \"rate_effect\": -16.2,\n        \"mix_effect\": 0.0005,\n        \"interaction_effect\": -0.0001,\n        \"weight_a\": 0.191,\n        \"weight_b\": 0.116\n    },\n    {\n        \"segment\": \"health_beauty\",\n        \"value_a\": 4350.35,\n        \"value_b\": 2449.61,\n        \"contribution\": -17.7,\n        \"rate_effect\": -14.8,\n        \"mix_effect\": 0.0001,\n        \"interaction_effect\": -0.0001,\n        \"weight_a\": 0.165,\n        \"weight_b\": 0.092\n    }\n],\n\"segments_considered\": 3,\n\"other_segments_contribution\": 0.0,\n\"contributions_sum\": -36.1,\n\"partition\": false,\n\"caveat\": \"Contributions are arithmetic attribution of the change, not causes.\",\n\"overlap_note\": \"Segments overlap: an order with items in more than one category counts in each, so segment contributions do not add up to the overall change.\"\n}\n}",
+  "draft": "Revenue fell from R$ 26,416.59 in 2018-04 to R$ 16,891.86 in 2018-05, a change of R$ 9,524.73 (36.1%) [q:b7ec7909]. By seller state, PR moved most, a change of 7.8 pp [q:14ab56fd]. The next largest moves by seller state were RJ (8.0 pp) [q:14ab56fd]. Segments overlap here (an order can be in more than one seller state), so their parts don't add up to the total [q:14ab56fd].",
   "citation": {
-   "passed": false,
-   "total_numbers": 30,
-   "unsupported_numbers": 30
+   "passed": true,
+   "total_numbers": 6,
+   "unsupported_numbers": 0
   }
  }
 }

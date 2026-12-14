@@ -36,8 +36,7 @@ def client(fixture_db_path, tmp_path, replies) -> TestClient:
 
 def good_writer_reply(fixture_con) -> str:
     rec = get_metric(ToolContext(fixture_con, load_catalogue()), "revenue", "2018-05")
-    return json.dumps({"sentences": [{"text": f"Revenue was R$ {rec.result['value']:,.2f}.",
-                                      "cite": [rec.query_id]}]})
+    return json.dumps({"claims": [{"type": "level", "q_id": rec.query_id}]})
 
 
 def ask(client, headers=ANALYST, question="What was revenue?"):
@@ -72,8 +71,8 @@ def test_full_flow_ask_review_approve_stakeholder(client, replies, fixture_con):
     assert client.get("/api/review/queue", headers=REVIEWER).json() == []
 
 
-def test_failed_citation_answer_cannot_be_approved(client, replies, fixture_con):
-    bad = json.dumps({"sentences": [{"text": "Revenue was R$ 1.23.", "cite": []}]})
+def test_writer_failure_cannot_be_approved(client, replies, fixture_con):
+    bad = json.dumps({"claims": [{"type": "headline", "q_id": "x"}]})
     replies += [PLAN, bad, bad]
     aid = ask(client).json()["id"]
     r = client.post(f"/api/review/answers/{aid}/approve", headers=REVIEWER)

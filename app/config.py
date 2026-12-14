@@ -29,6 +29,8 @@ class Settings:
     duckdb_path: Path = Path("data/olist.duckdb")
     app_db_path: Path = Path("data/app.sqlite")
     llm_timeout_s: float = 180.0
+    llm_num_ctx: int = 8192  # Ollama context window in tokens; set explicitly, see client.py
+    llm_max_tokens: int = 1024  # cap on tokens the model may generate per call
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -45,4 +47,6 @@ class Settings:
             duckdb_path=Path(env.get("DUCKDB_PATH", str(cls.duckdb_path))),
             app_db_path=Path(env.get("APP_DB_PATH", str(cls.app_db_path))),
             llm_timeout_s=float(env.get("LLM_TIMEOUT_S", cls.llm_timeout_s)),
+            llm_num_ctx=int(env.get("LLM_NUM_CTX", cls.llm_num_ctx)),
+            llm_max_tokens=int(env.get("LLM_MAX_TOKENS", cls.llm_max_tokens)),
         )

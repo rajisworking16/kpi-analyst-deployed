@@ -7,6 +7,8 @@ The MCP server writes its tool-call audit rows to the same table.
 Tables
   answers    id, question, asked_by, status, payload (the pipeline Answer as JSON),
              citation_passed, created_at, decided_by, decided_at, decision_note
+             (citation_passed is also false when the writer gave up: the fixed
+             "couldn't phrase this" text is not an answer, so it can only be rejected)
   audit_log  id, ts, actor, role, action, answer_id, detail (JSON)
 """
 
@@ -89,7 +91,7 @@ class ApprovalStore:
         tool errors). Stakeholders only ever see the fixed refusal text; reviewers can
         read why the model refused in the audit log.
         """
-        passed = bool(payload["citation"]["passed"])
+        passed = bool(payload["citation"]["passed"]) and not payload.get("writer_failed")
         refusal = payload.get("refusal")
         detail: dict[str, Any] = {"citation_passed": passed, "refused": refusal is not None}
         if refusal is not None:

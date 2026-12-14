@@ -7,12 +7,12 @@
  "db": "fixture",
  "fixture_seed": 42,
  "scenario_injected": true,
- "recorded_at": "2026-12-14T03:41:45+00:00",
- "git_sha": "f059c0d5506d876af2a148840d1c40cca87fd5c6",
+ "recorded_at": "2026-12-14T19:30:50+00:00",
+ "git_sha": "b3e50329cf5c03f27edfa737c9da52912813059a",
  "planner_raw": "{\"action\": \"call\", \"calls\": [{\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"payment_mix_share\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"payment_type\", \"top_k\": 5}}]}",
  "writer_raw": [
-  "{\"sentences\": [{\"text\": \"The payment mix shifted, with voucher payments increasing by 0.1077, while credit card payments decreased by 0.0769. The debit card and boleto segments saw smaller changes, while unknown payments contributed minimally.\", \"cite\": [\"6423f4b1\"]}] }",
-  "{\"sentences\": [{\"text\": \"The payment mix shifted, with voucher payments increasing, while credit card payments decreased. The debit card and boleto segments saw smaller changes, and unknown payments contributed minimally.\", \"cite\": [\"6423f4b1\"]}]}"
+  "{\"claims\": [{\"type\": \"change\", \"q_id\": \"6423f4b1\"},\n            {\"type\": \"breakdown\", \"q_id\": \"6423f4b1\", \"n\": 1}]}",
+  "{\"claims\": [{\"type\": \"breakdown\", \"q_id\": \"6423f4b1\", \"n\": 1}]}"
  ],
  "expected": {
   "refused": false,
@@ -34,7 +34,7 @@
   "query_ids": [
    "6423f4b1"
   ],
-  "draft": "The payment mix shifted, with voucher payments increasing, while credit card payments decreased. The debit card and boleto segments saw smaller changes, and unknown payments contributed minimally [q:6423f4b1].",
+  "draft": "By payment type, the change was broad: no payment type moved much more than its share of the base would suggest [q:6423f4b1].",
   "citation": {
    "passed": true,
    "total_numbers": 0,

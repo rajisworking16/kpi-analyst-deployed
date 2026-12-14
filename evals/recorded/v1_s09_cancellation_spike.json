@@ -7,12 +7,11 @@
  "db": "fixture",
  "fixture_seed": 42,
  "scenario_injected": true,
- "recorded_at": "2026-12-14T03:42:41+00:00",
- "git_sha": "f059c0d5506d876af2a148840d1c40cca87fd5c6",
+ "recorded_at": "2026-12-14T19:31:15+00:00",
+ "git_sha": "b3e50329cf5c03f27edfa737c9da52912813059a",
  "planner_raw": "{\"action\": \"call\", \"calls\": [{\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"cancellation_rate\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"category\"}}, {\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"cancellation_rate\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"customer_state\"}}, {\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"cancellation_rate\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"payment_type\"}}]}",
  "writer_raw": [
-  "{\"sentences\": [{\"text\": \"The cancellation rate increased by 140% from April to May 2018, with the housewares category moving most, contributing 11.6% to the overall increase. This was followed by health and beauty, contributing 4.5%, and watches and gifts, contributing 3.3%. The change is broad, spread across multiple categories.\", \"cite\": [\"1d8e89a5\"]}, {\"text\": \"In terms of customer states, MG saw the largest increase in cancellations, with a 85.7% rise, contributing 53.3% to the overall change. PR also saw a significant increase, contributing 43.8%. The cancellation rate in RS increased by 15.4%, while SP and RJ experienced slight decreases.\", \"cite\": [\"cd00f9ac\"]}, {\"text\": \"Payment types showed that debit cards had the most significant impact, with a 52.3% increase in cancellations, contributing 45.1% to the overall change. Vouchers followed with a 28.1% increase, contributing 27.5%. Credit cards and unknown payment types also saw increases, but their contributions were smaller.\", \"cite\": [\"e90e2eaa\"]}] }",
-  "{\"sentences\": [{\"text\": \"The cancellation rate increased by 140% from April to May 2018, with the housewares category moving most, contributing 11.6% to the overall increase. This was followed by health and beauty, contributing 4.5%, and watches and gifts, contributing 3.3%. The change is broad, spread across multiple categories [q:1d8e89a5].\", \"cite\": [\"1d8e89a5\"]}, {\"text\": \"In terms of customer states, MG saw the largest increase in cancellations, with a 42.86% rise, contributing 53.3% to the overall change. PR also saw a significant increase, contributing 43.8%. The cancellation rate in RS increased by 15.4%, while SP and RJ experienced slight decreases [q:cd00f9ac].\", \"cite\": [\"cd00f9ac\"]}, {\"text\": \"Payment types showed that debit cards had the most significant impact, with a 52.3% increase in cancellations, contributing 45.1% to the overall change. Vouchers followed with a 28.1% increase, contributing 27.5%. Credit cards and unknown payment types also saw increases, but their contributions were smaller [q:e90e2eaa].\", \"cite\": [\"e90e2eaa\"]}] }"
+  "{\"claims\": [{\"type\": \"change\", \"q_id\": \"1d8e89a5\"}, {\"type\": \"breakdown\", \"q_id\": \"1d8e89a5\", \"n\": 2}]}"
  ],
  "expected": {
   "refused": false,
@@ -53,11 +52,11 @@
    "cd00f9ac",
    "e90e2eaa"
   ],
-  "draft": "The cancellation rate increased by 140% from April to May 2018, with the housewares category moving most, contributing 11.6% to the overall increase. This was followed by health and beauty, contributing 4.5%, and watches and gifts, contributing 3.3%. The change is broad, spread across multiple categories [q:1d8e89a5] [q:1d8e89a5]. In terms of customer states, MG saw the largest increase in cancellations, with a 42.86% rise, contributing 53.3% to the overall change. PR also saw a significant increase, contributing 43.8%. The cancellation rate in RS increased by 15.4%, while SP and RJ experienced slight decreases [q:cd00f9ac] [q:cd00f9ac]. Payment types showed that debit cards had the most significant impact, with a 52.3% increase in cancellations, contributing 45.1% to the overall change. Vouchers followed with a 28.1% increase, contributing 27.5%. Credit cards and unknown payment types also saw increases, but their contributions were smaller [q:e90e2eaa] [q:e90e2eaa].",
+  "draft": "Cancellation rate rose from 7.7% in 2018-04 to 18.5% in 2018-05, a change of 10.8 pp (140.0%) [q:1d8e89a5]. By category, housewares moved most, a change of 11.6 pp [q:1d8e89a5]. The next largest moves by category were health_beauty (4.5 pp) [q:1d8e89a5]. Segments overlap here (an order can be in more than one category), so their parts don't add up to the total [q:1d8e89a5].",
   "citation": {
-   "passed": false,
-   "total_numbers": 12,
-   "unsupported_numbers": 12
+   "passed": true,
+   "total_numbers": 6,
+   "unsupported_numbers": 0
   }
  }
 }

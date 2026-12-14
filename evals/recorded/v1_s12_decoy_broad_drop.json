@@ -7,12 +7,11 @@
  "db": "fixture",
  "fixture_seed": 42,
  "scenario_injected": true,
- "recorded_at": "2026-12-14T03:46:41+00:00",
- "git_sha": "f059c0d5506d876af2a148840d1c40cca87fd5c6",
+ "recorded_at": "2026-12-14T19:33:05+00:00",
+ "git_sha": "b3e50329cf5c03f27edfa737c9da52912813059a",
  "planner_raw": "{\"action\": \"call\", \"calls\": [{\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"revenue\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"category\"}}, {\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"revenue\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"customer_state\"}}, {\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"revenue\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"seller_state\"}}, {\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"revenue\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"seller_id\"}}, {\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"revenue\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"payment_type\"}}]}",
  "writer_raw": [
-  "{\"sentences\": [{\"text\": \"Revenue dropped by 30.97% from April to May 2018, with the largest decline coming from the 'housewares' category, which saw a 37.76% decrease in revenue. The 'PR' customer state also contributed significantly, with a 49.29% drop in revenue.\", \"cite\": [\"dfb30126\", \"b7ec7909\"]}] }",
-  "{\"sentences\": [{\"text\": \"Revenue dropped by 30.97% from April to May 2018, with the largest decline coming from the 'housewares' category, which saw a 37.76% decrease in revenue.\", \"cite\": [\"dfb30126\"]}]}"
+  "{\"claims\": [{\"type\": \"change\", \"q_id\": \"b7ec7909\"},\n            {\"type\": \"breakdown\", \"q_id\": \"b7ec7909\", \"n\": 2}]}"
  ],
  "expected": {
   "refused": false,
@@ -73,10 +72,10 @@
    "31af06d5",
    "3f9c774f"
   ],
-  "draft": "Revenue dropped by 30.97% from April to May 2018, with the largest decline coming from the 'housewares' category, which saw a 37.76% decrease in revenue [q:dfb30126].",
+  "draft": "Revenue fell from R$ 26,416.59 in 2018-04 to R$ 18,235.21 in 2018-05, a change of R$ 8,181.38 (31.0%) [q:b7ec7909]. By customer state, the change was broad: no customer state moved much more than its share of the base would suggest [q:b7ec7909].",
   "citation": {
    "passed": true,
-   "total_numbers": 2,
+   "total_numbers": 4,
    "unsupported_numbers": 0
   }
  }

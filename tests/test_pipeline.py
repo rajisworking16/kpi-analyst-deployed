@@ -10,6 +10,7 @@ from app.catalogue import load_catalogue
 from app.llm.fake import ScriptedLLM
 from app.pipeline import answer_question, latest_month
 from app.tools import ToolContext, get_metric
+from app.writer import COULDNT_PHRASE
 
 
 @pytest.fixture()
@@ -21,35 +22,39 @@ PLAN_REVENUE = json.dumps({"action": "call", "calls": [
     {"tool": "get_metric", "args": {"metric": "revenue", "month": "2018-05"}}]})
 
 
-def test_answer_with_supported_citation_passes(ctx):
+def writer_reply(query_id: str) -> str:
+    return json.dumps({"claims": [{"type": "level", "q_id": query_id}]})
+
+
+def test_answer_with_rendered_numbers_passes(ctx):
     rec = get_metric(ctx, "revenue", "2018-05")
-    writer_json = json.dumps({"sentences": [{
-        "text": f"Revenue in 2018-05 was R$ {rec.result['value']:,.2f}.",
-        "cite": [rec.query_id]}]})
-    answer = answer_question("What was revenue?", ctx, ScriptedLLM([PLAN_REVENUE, writer_json]),
+    answer = answer_question("What was revenue?", ctx,
+                             ScriptedLLM([PLAN_REVENUE, writer_reply(rec.query_id)]),
                              month="2018-05")
     assert answer.draft.endswith(f"[q:{rec.query_id}].")
-    assert not answer.refused
-    assert answer.citation.passed and answer.revisions == 0
+    assert f"R$ {rec.result['value']:,.2f}" in answer.draft
+    assert not answer.refused and not answer.writer_failed
+    assert answer.citation.passed and answer.citation.total_numbers == 1
     assert [r.query_id for r in answer.records] == [rec.query_id]
 
 
-def test_unsupported_number_triggers_one_revision(ctx):
+def test_writer_off_the_menu_is_retried_once(ctx):
     rec = get_metric(ctx, "revenue", "2018-05")
-    bad = f"Revenue was R$ 999,999.99 [q:{rec.query_id}]."
-    good = f"Revenue was R$ {rec.result['value']:,.2f} [q:{rec.query_id}]."
-    llm = ScriptedLLM([PLAN_REVENUE, bad, good])
+    off_menu = json.dumps({"claims": [{"type": "change", "q_id": rec.query_id}]})
+    llm = ScriptedLLM([PLAN_REVENUE, off_menu, writer_reply(rec.query_id)])
     answer = answer_question("What was revenue?", ctx, llm, month="2018-05")
-    assert answer.revisions == 1 and answer.citation.passed
-    assert "999,999.99" in llm.calls[-1][1]  # the revision prompt named the bad number
+    assert answer.citation.passed and not answer.writer_failed
+    assert "allows only level" in llm.calls[-1][1]  # the retry prompt said what was wrong
+    assert len(answer.llm_raw["writer"]) == 2
 
 
-def test_still_failing_after_revision_is_reported_not_hidden(ctx):
-    rec = get_metric(ctx, "revenue", "2018-05")
-    bad = f"Revenue was R$ 999,999.99 [q:{rec.query_id}]."
-    answer = answer_question("What was revenue?", ctx, ScriptedLLM([PLAN_REVENUE, bad, bad]),
+def test_writer_failing_twice_is_reported_not_hidden(ctx):
+    raw = '{"id": "x", "tool": "get_metric", "result": {"value": 1}}'
+    answer = answer_question("What was revenue?", ctx, ScriptedLLM([PLAN_REVENUE, raw, raw]),
                              month="2018-05")
-    assert not answer.citation.passed and answer.citation.unsupported_numbers == 1
+    assert answer.writer_failed and len(answer.writer_errors) == 2
+    assert answer.draft == COULDNT_PHRASE
+    assert answer.to_dict()["writer_failed"] is True
 
 
 def test_refusal_uses_fixed_text_and_no_writer_call(ctx):

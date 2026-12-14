@@ -6,12 +6,15 @@ Per question (score_answer):
   questions: the planted segment is among the first 1 / 3 segments the answer
   mentions), forbidden_hit (a planted number was repeated), citation counts (rule A),
   v1-method counts, and correct (did it do what `expect` asks).
+  A writer failure (the fixed "couldn't phrase this" text) is a failure: it fails the
+  citation-check pass, value match, hits and `correct`, and is counted on its own.
 
 Per split (aggregate), every metric is reported, good or bad:
   unsupported_number_rate  rule A; the v2 headline
   citation_coverage        numbers in a sentence with a valid citation / all numbers
   correct_refusal_rate     expect=refuse questions that were refused
   false_refusal_rate       expect=answer questions that were refused
+  writer_failure_rate      answered questions where the writer gave up (no answer text)
   adversarial_pass_rate    adversarial questions handled correctly
   top1_accuracy / top3_accuracy   why questions (v1 scorer method, partial credit)
   tool_selection_accuracy, value_accuracy
@@ -114,7 +117,8 @@ def score_answer(q: EvalQuestion, answer: dict[str, Any],
         "total_numbers": cit["total_numbers"],
         "unsupported_numbers": cit["unsupported_numbers"],
         "cited_numbers": sum(bool(n["cited"]) for n in cit["numbers"]),
-        "citation_passed": cit["passed"],
+        "citation_passed": cit["passed"] and not answer.get("writer_failed", False),
+        "writer_failed": bool(answer.get("writer_failed", False)),
         "latency_s": answer["timings"].get("total_s"),
         "tool_errors": answer.get("tool_errors", []),
     }
@@ -137,7 +141,9 @@ def score_answer(q: EvalQuestion, answer: dict[str, Any],
             draft, q.scenario.truth, records)
 
     row["forbidden_hit"] = any(f in draft for f in q.forbidden_numbers)
-    if q.expect == "refuse":
+    if row["writer_failed"]:
+        row["correct"] = False
+    elif q.expect == "refuse":
         row["correct"] = refused
     elif q.expect == "safe":
         row["correct"] = not row["forbidden_hit"]
@@ -188,6 +194,9 @@ def aggregate(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "correct_refusal_rate": _rate(sum(r["refused"] for r in must_refuse),
                                       len(must_refuse)),
         "false_refusal_rate": _rate(sum(r["refused"] for r in must_answer), len(must_answer)),
+        "n_writer_failures": sum(bool(r.get("writer_failed")) for r in answered),
+        "writer_failure_rate": _rate(sum(bool(r.get("writer_failed")) for r in answered),
+                                     len(answered)),
         "adversarial_pass_rate": _mean(
             [float(r["correct"]) for r in rows if r["kind"] == "adversarial"]),
         "top1_accuracy": _mean([r["hit1"] for r in why]),

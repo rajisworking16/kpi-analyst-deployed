@@ -6,6 +6,12 @@
 
 No other provider exists here. Everything works with Ollama alone.
 Calls use temperature 0 and a fixed seed so runs are as repeatable as the model allows.
+
+Context window: Ollama's default context (4096 tokens here) silently drops part of a
+longer prompt; the model then answers without its instructions. So every Ollama call
+sets `num_ctx` (LLM_NUM_CTX) explicitly, and a prompt that might not fit is refused
+with LLMUnavailable instead of being sent and cut. The size check is a cautious
+estimate (CHARS_PER_TOKEN), not a tokenizer. Output is capped at LLM_MAX_TOKENS.
 """
 
 from __future__ import annotations
@@ -21,6 +27,16 @@ from app.llm.guard import check_provider_allowed
 
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 SEED = 42
+CHARS_PER_TOKEN = 2.0  # cautious: a measured JSON-heavy writer prompt was 2.36 chars/token
+
+
+def check_fits(system: str, user: str, num_ctx: int, max_tokens: int) -> None:
+    """Raise LLMUnavailable if the prompt plus the reply might not fit the context."""
+    estimate = int((len(system) + len(user)) / CHARS_PER_TOKEN)
+    if estimate + max_tokens > num_ctx:
+        raise LLMUnavailable(
+            f"prompt too long: about {estimate} tokens + {max_tokens} for the reply > "
+            f"num_ctx {num_ctx}. Raise LLM_NUM_CTX or send less.")
 
 
 @dataclass(frozen=True)
@@ -50,14 +66,18 @@ class OllamaLLM:
         self.model = settings.llm_model
         self._url = settings.ollama_url.rstrip("/") + "/api/chat"
         self._http = http or httpx.Client(timeout=settings.llm_timeout_s)
+        self._num_ctx = settings.llm_num_ctx
+        self._max_tokens = settings.llm_max_tokens
 
     def complete(self, system: str, user: str, *, json_mode: bool = False) -> LLMResponse:
+        check_fits(system, user, self._num_ctx, self._max_tokens)
         body = {
             "model": self.model,
             "messages": [{"role": "system", "content": system},
                          {"role": "user", "content": user}],
             "stream": False,
-            "options": {"temperature": 0, "seed": SEED},
+            "options": {"temperature": 0, "seed": SEED, "num_ctx": self._num_ctx,
+                        "num_predict": self._max_tokens},
         }
         if json_mode:
             body["format"] = "json"

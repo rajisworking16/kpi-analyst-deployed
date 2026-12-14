@@ -7,11 +7,11 @@
  "db": "fixture",
  "fixture_seed": 42,
  "scenario_injected": true,
- "recorded_at": "2026-12-14T03:40:52+00:00",
- "git_sha": "f059c0d5506d876af2a148840d1c40cca87fd5c6",
+ "recorded_at": "2026-12-14T19:29:53+00:00",
+ "git_sha": "b3e50329cf5c03f27edfa737c9da52912813059a",
  "planner_raw": "{\"action\": \"call\", \"calls\": [{\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"freight_ratio\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"category\"}}, {\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"freight_ratio\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"customer_state\"}}, {\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"freight_ratio\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"seller_state\"}}]}",
  "writer_raw": [
-  "{\"sentences\": [{\"text\": \"The freight ratio increased by 40.8% from April to May 2018, driven primarily by the housewares category, which contributed 31.1% to the overall change.\", \"cite\": [\"bb1976fd\"]}]}"
+  "{\"claims\": [{\"type\": \"change\", \"q_id\": \"c1016923\"}, {\"type\": \"breakdown\", \"q_id\": \"c1016923\", \"n\": 2}]}"
  ],
  "expected": {
   "refused": false,
@@ -52,10 +52,10 @@
    "c1016923",
    "058fa7ba"
   ],
-  "draft": "The freight ratio increased by 40.8% from April to May 2018, driven primarily by the housewares category, which contributed 31.1% to the overall change [q:bb1976fd].",
+  "draft": "Freight ratio rose from 9.4% in 2018-04 to 13.3% in 2018-05, a change of 3.8 pp (40.8%) [q:c1016923]. By customer state, RJ moved most, a change of 2.4 pp: 62.3% of the change, against 24.6% of the base [q:c1016923]. The next largest moves by customer state were PR (1.0 pp) [q:c1016923].",
   "citation": {
    "passed": true,
-   "total_numbers": 2,
+   "total_numbers": 8,
    "unsupported_numbers": 0
   }
  }

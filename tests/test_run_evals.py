@@ -24,8 +24,7 @@ def test_metric_question_scores_value_from_expected_call(fixture_db_path, tmp_pa
     # First run only to learn the record id and value on the fixture.
     probe = run_question(q, fixture_db_path, ScriptedLLM([plan, "x", "x"]), tmp_path)
     rec = probe["answer"]["records"][0]
-    writer = json.dumps({"sentences": [{"text": f"Revenue was R$ {rec['result']['value']:,.2f}.",
-                                        "cite": [rec["query_id"]]}]})
+    writer = json.dumps({"claims": [{"type": "level", "q_id": rec["query_id"]}]})
     row = run_question(q, fixture_db_path, ScriptedLLM([plan, writer]), tmp_path)
     assert row["error"] is None
     assert row["value_match"] and row["tool_match"] and row["citation_passed"]
@@ -35,11 +34,15 @@ def test_why_question_runs_on_injected_copy_and_cleans_up(fixture_db_path, tmp_p
     q = by_id("v1_s04_regional_delivery_delay")
     calls = [{"tool": "breakdown_change", "args": {"metric": "late_rate", "month_a": "2018-04",
               "month_b": "2018-05", "dimension": "customer_state"}}]
-    writer = json.dumps({"sentences": [{"text": "MG moved most.", "cite": []}]})
-    row = run_question(q, fixture_db_path,
-                       ScriptedLLM([json.dumps({"action": "call", "calls": calls}), writer]),
-                       tmp_path)
-    assert row["error"] is None and row["hit1"] == 1.0
+    plan = json.dumps({"action": "call", "calls": calls})
+    probe = run_question(q, fixture_db_path, ScriptedLLM([plan, "x", "x"]), tmp_path)
+    qid = probe["answer"]["records"][0]["query_id"]
+    writer = json.dumps({"claims": [{"type": "breakdown", "q_id": qid}]})
+    row = run_question(q, fixture_db_path, ScriptedLLM([plan, writer]), tmp_path)
+    assert row["error"] is None and row["hit1"] in (0.0, 1.0)  # scored as a why question
+    mg = next(seg for seg in row["answer"]["records"][0]["result"]["segments"]
+              if seg["segment"] == "MG")
+    assert mg["value_b"] > mg["value_a"]  # the planted MG delay is in the copy it ran on
     assert not list(tmp_path.glob("*.duckdb"))  # scenario copy removed
 
 

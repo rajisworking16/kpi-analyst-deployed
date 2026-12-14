@@ -20,7 +20,7 @@ added in the next commit, because a commit can't contain its own hash.
 - **payment_mix_share uses share change, not rate/mix.** Split by its own dimension each segment's "rate" is 1 by definition, so rate/mix says nothing. Contribution = change in share; changes sum to 0.
 - **Overlap is detected from the data.** breakdown_change compares segment sums with the overall query; if they differ it returns `partition: false` and `overlap_note`. This also catches `active_customers` by state (a customer who ordered from two states).
 - **Citation sign is not compared.** Prose states direction in words ("fell by 12.3%"), so the checker matches absolute values. A draft that says "rose" for a fall still passes the number check. Listed in README Limitations.
-- **Writer answers in JSON sentences.** CLAUDE.md says the writer drafts with `[q:<id>]` markers. qwen2.5:7b would not keep markers inside sentences, so the model returns `{"sentences": [{"text", "cite"}]}` and `app/writer/render.py` writes the markers. The stored draft still has `[q:<id>]` markers, and the checker is unchanged.
+- **Writer answers in JSON sentences** (replaced 2026-12-14, see below). The model returned `{"sentences": [{"text", "cite"}]}`, and `app/writer/render.py` wrote the markers.
 - **Refusal text is fixed per category.** The model's free-text reason is stored on the answer for reviewers but not shown, because it could contain uncited numbers.
 - **Planner may return up to 8 calls.** "Why" questions call breakdown_change once per allowed dimension; the two-metric v1 question needs 8.
 - **API identity is two headers (X-User, X-Role).** No real authentication yet; it lets the UI role switch and tests cover every permission. Listed in README Limitations.
@@ -44,3 +44,12 @@ added in the next commit, because a commit can't contain its own hash.
 - Gate switched to `enforce: true` in the same commit, as planned. Thresholds unchanged. The holdout misses unsupported-number rate, citation coverage and top-3 accuracy, so CI fails until a new run meets them.
 - One holdout question (h05) hit the 180 s Ollama timeout and counts as a failure.
 - Only tuning answers were inspected to diagnose the misses (writer output format, see README). The holdout answers were not read.
+
+## Writer rework (2026-12-14, owner's request)
+- First design: sentence templates with slots. It failed on tuning, with 5 to 13 writer failures in 20 answers over 4 iterations (AI_WORKFLOW.md). The owner approved a fixed claim menu instead.
+- The writer returns `{"claims": [{"type", "q_id", "n"?, "segment"?}]}`. Types are `level`, `segment_value`, `list`, `change` and `breakdown`. `app/writer/render.py` writes every sentence from stored results, using the checker's rounding rule. Off-menu output gets one retry that names the problem. After that the writer falls back to fixed text, flagged `writer_failed`, which counts as a failure and can't be approved.
+- `breakdown_change` now judges concentrated versus broad against each segment's share of the base. Fields: `lead`, `concentration_pp`, `concentrated`, plus per-segment `share_of_base_pct` and `excess_share_pp`. The cutoff is 25 pp, set in `catalogue/metrics.yaml` before any run used it (commit b3e5032). Holdout decoy h22 was added in the same commit to check it.
+- Values are shown without a sign. Direction words come from the sign in code.
+- The writer prompt shows no values: claim types, segment names and the tool's judgement only.
+- Ollama `num_ctx` is now explicit (8192), with a refuse-if-it-might-not-fit check. The old default had silently cut long prompts (AI_WORKFLOW.md).
+- Before the rework, 11 held-out questions were added and committed (be2a7ba).

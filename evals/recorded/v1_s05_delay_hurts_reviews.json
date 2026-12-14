@@ -7,12 +7,11 @@
  "db": "fixture",
  "fixture_seed": 42,
  "scenario_injected": true,
- "recorded_at": "2026-12-14T03:40:32+00:00",
- "git_sha": "f059c0d5506d876af2a148840d1c40cca87fd5c6",
+ "recorded_at": "2026-12-14T19:29:30+00:00",
+ "git_sha": "b3e50329cf5c03f27edfa737c9da52912813059a",
  "planner_raw": "{\"action\": \"call\", \"calls\": [{\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"avg_review_score\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"category\"}}, {\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"avg_review_score\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"customer_state\"}}, {\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"avg_review_score\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"seller_state\"}}]}",
  "writer_raw": [
-  "{\"sentences\": [{\"text\": \"Review scores fell by 7.17% from April to May 2018, with the housewares and watches_gifts categories moving most, contributing -27.6% and -20.9% respectively to the overall decline.\", \"cite\": [\"71a9adcf\"]}, {\"text\": \"The PR state saw the largest negative impact on review scores, with a 80.0% share of the overall decline, followed by SP with a 65.3% share.\", \"cite\": [\"c34ff4b0\"]}, {\"text\": \"RJ seller state had the most significant negative effect, reducing the average review score by 21.5%, while MG seller state improved the score by 12.0%.\", \"cite\": [\"dc5e0aee\"]}] }",
-  "{\"sentences\": [{\"text\": \"Review scores fell by 7.17% from April to May 2018, with the housewares and watches_gifts categories moving most, contributing -27.6% and -20.9% respectively to the overall decline [q:71a9adcf]. The PR state saw the largest negative impact on review scores, with a 80.0% share of the overall decline, followed by SP with a 65.3% share [q:c34ff4b0].\", \"cite\": [\"71a9adcf\", \"c34ff4b0\"]}] }"
+  "{\"claims\": [{\"type\": \"change\", \"q_id\": \"71a9adcf\"}, {\"type\": \"breakdown\", \"q_id\": \"71a9adcf\", \"n\": 2}]}"
  ],
  "expected": {
   "refused": false,
@@ -53,10 +52,10 @@
    "c34ff4b0",
    "dc5e0aee"
   ],
-  "draft": "Review scores fell by 7.17% from April to May 2018, with the housewares and watches_gifts categories moving most, contributing -27.6% and -20.9% respectively to the overall decline [q:71a9adcf]. The PR state saw the largest negative impact on review scores, with a 80.0% share of the overall decline, followed by SP with a 65.3% share [q:c34ff4b0] [q:71a9adcf] [q:c34ff4b0].",
+  "draft": "Average review score fell from 2.97 in 2018-04 to 2.75 in 2018-05, a change of 0.21 (7.2%) [q:71a9adcf]. By category, housewares moved most, a change of 0.28 [q:71a9adcf]. The next largest moves by category were watches_gifts (0.21) [q:71a9adcf]. Segments overlap here (an order can be in more than one category), so their parts don't add up to the total [q:71a9adcf].",
   "citation": {
    "passed": true,
-   "total_numbers": 5,
+   "total_numbers": 6,
    "unsupported_numbers": 0
   }
  }

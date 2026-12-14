@@ -2,9 +2,13 @@
 
     question --planner(LLM)--> Plan | Refusal
     Plan --tools (catalogue SQL only)--> QueryRecords
-    QueryRecords --writer(LLM)--> draft with [q:<id>] markers
+    QueryRecords --writer(LLM)--> claims --renderer--> draft with [q:<id>] markers
     draft --citation checker (deterministic)--> CitationReport
-    if the check fails: one revision attempt, then check again
+
+The writer retries once if its output can't be rendered, then gives a fixed
+"couldn't phrase this" text (writer_failed=True). The renderer places every number
+from a stored result, so the checker should always pass; it runs anyway, and a
+failure is kept on the Answer (approval needs a pass), never hidden.
 
 The Answer keeps everything a reviewer needs (plan, records, draft, citation report,
 raw LLM outputs, timings). It is not shown to stakeholders until approved
@@ -21,7 +25,7 @@ from app.citations import CitationReport, check_draft
 from app.llm.client import LLM
 from app.planner import Plan, Refusal, plan
 from app.tools import TOOLS, QueryRecord, ToolContext, ToolError
-from app.writer import refusal_text, revise, write
+from app.writer import refusal_text, write
 
 
 @dataclass
@@ -37,7 +41,8 @@ class Answer:
     llm_raw: dict[str, Any] = field(default_factory=dict)
     timings: dict[str, float] = field(default_factory=dict)
     model: str = ""
-    revisions: int = 0
+    writer_failed: bool = False
+    writer_errors: list[str] = field(default_factory=list)
 
     @property
     def refused(self) -> bool:
@@ -49,7 +54,8 @@ class Answer:
             "citation": self.citation.to_dict(), "plan": self.plan, "refusal": self.refusal,
             "records": [r.model_dump() for r in self.records],
             "tool_errors": self.tool_errors, "llm_raw": self.llm_raw,
-            "timings": self.timings, "model": self.model, "revisions": self.revisions,
+            "timings": self.timings, "model": self.model,
+            "writer_failed": self.writer_failed, "writer_errors": self.writer_errors,
         }
 
 
@@ -77,7 +83,7 @@ def _refused(question, month, refusal, ctx, llm, raw, timings) -> Answer:
 
 
 def answer_question(
-    question: str, ctx: ToolContext, llm: LLM, month: str | None = None, max_revisions: int = 1
+    question: str, ctx: ToolContext, llm: LLM, month: str | None = None
 ) -> Answer:
     start = time.perf_counter()
     month = month or latest_month(ctx)
@@ -99,21 +105,12 @@ def answer_question(
 
     by_id = {r.query_id: r for r in records}
     written = write(llm, question, records)
-    raw["writer"].append(written.raw)
-    draft, report = written.draft, check_draft(written.draft, by_id)
+    raw["writer"] = written.raw
     timings["writer_s"] = written.latency_s
-
-    revisions = 0
-    while not report.passed and revisions < max_revisions:
-        unsupported = [n.text for n in report.numbers if not n.supported]
-        unsupported += [f"[q:{q}]" for q in report.invalid_citations]
-        rewritten = revise(llm, question, records, draft, unsupported)
-        raw["writer"].append(rewritten.raw)
-        timings["writer_s"] += rewritten.latency_s
-        draft, report = rewritten.draft, check_draft(rewritten.draft, by_id)
-        revisions += 1
+    report = check_draft(written.draft, by_id)
 
     timings["total_s"] = time.perf_counter() - start
-    return Answer(question, month, draft, report, plan=planned.outcome.model_dump(),
+    return Answer(question, month, written.draft, report, plan=planned.outcome.model_dump(),
                   records=records, tool_errors=errors, llm_raw=raw, timings=timings,
-                  model=llm.model, revisions=revisions)
+                  model=llm.model, writer_failed=written.failed,
+                  writer_errors=written.errors)

@@ -22,6 +22,37 @@ This repo was built with AI coding tools (Claude Code and Codex) and is being le
 | 2026-12-13 | evals/scoring.py (step 6, logged late) | Segment matching had no trailing word boundary, so state `SP` would match "spread" | Self-review while writing `test_mentions_in_order_with_word_boundaries`, which now guards it | Trailing boundary, except for 8-character seller-id prefixes |
 | 2026-12-13 | app/mcp_server | A regex rewrite of the tool wrappers left unbalanced parentheses; a tool returning a list came back as one MCP content block per item | ruff (syntax error); `test_stakeholder_sees_only_approved_answers` | Wrappers rewritten by hand; the tool returns `{"answers": [...]}` |
 | 2026-12-14 | tests/test_freshness.py, CI | `test_this_repo_passes_while_not_enforced` asserted the real repo passes the gate, which only holds while `enforce: false`; it would fail the moment real results missed a threshold. Also put the gate step before tsc/Vitest, so a red gate skipped them | The first enforced run: the test failed locally, and CI run 49212100426 skipped tsc and Vitest | Test now checks only that a fresh real-data run is committed (threshold verdict left to the gate step); gate step moved last in CI and `make test` |
+| 2026-12-14 | app/llm/client.py | Never set Ollama's `num_ctx`, so calls used its 4096-token default. The longest writer prompts (about 4,300 tokens: 5 breakdowns by seller id) were silently cut to 2,050 tokens, so the model never saw its instructions and echoed a query record back. That produced 3 of 20 tuning answers with 42-46 uncited numbers each, and the slowest writer calls | First Tier 2 run (tuning rows only); confirmed by re-sending the s02 prompt: `prompt_eval_count` 2,050 at the default, 4,308 with `num_ctx` 16384 | `num_ctx` (LLM_NUM_CTX, 8192) and `num_predict` set on every call; a prompt that might not fit is refused before sending; writer prompt trimmed to the fields it needs |
+| 2026-12-14 | app/writer | My first rework design (sentence templates with `{}` slots, the model choosing fields) failed: across four tuning iterations, 5 to 13 of 20 answers ended as "couldn't phrase this". The model typed numbers and segment names into templates and mismatched slots. See the table below | Tuning-split runs, iterations 1-4 (`writer_failure_rate`) | Owner approved replacing it with a fixed claim menu (the model picks claim types; code writes every sentence) plus base-share ranking in `breakdown_change` |
+
+## Writer rework: why free-text templates were dropped (2026-12-14)
+Goal: rule A by construction, so the model never writes a number. The first design had
+the model write sentence templates with holes, plus slots naming the result field for
+each hole. Tuning split only; holdout answers were not read.
+
+| Iter | Change tried | Writer failures (of 20 answered) | Unsupported (rule A) | Top-1 / top-3 |
+|---|---|---|---|---|
+| 1 | templates + slots, values shown in the prompt | 13 | 0.000 | 0.083 / 0.083 |
+| 2 | values hidden from the prompt | 11 | 0.000 | 0.250 / 0.417 |
+| 3 | every validation error reported at once, valid fields listed | 5 | 0.000 | 0.375 / 0.375 |
+| 4 | named holes (`{value}`, `{segment}`) | 5 | 0.000 | 0.208 / 0.333 |
+
+Why it failed: qwen2.5:7b treats a template as prose.
+- **Values typed in.** It copied values it could see, then typed months ("April 2018")
+  and segment names into templates.
+- **Slot mistakes.** It listed slots out of order, borrowed field names from the
+  example, and, given named holes, wrote full paths with digits (`{segments[0].value}`).
+- **Fixes traded failures.** Each fix removed one failure mode and exposed another.
+  Failures stalled at 5 of 20, and top-3 stayed far below 0.60.
+
+What replaced it:
+- **A fixed claim menu.** The model only picks claims (`level`, `segment_value`,
+  `list`, `change`, `breakdown`) and result ids. `app/writer/render.py` writes every
+  sentence, so no template, digit or slot error is possible.
+- **Base-share ranking in the tool.** Ranking moved into `breakdown_change`. It now says
+  whether a change is concentrated beyond the segment's share of the base (cutoff fixed
+  in the catalogue before any run). Top-3 had been low because answers led with
+  segments that are simply large (credit card is about 78% of orders).
 
 ## What I rebuilt by hand
 | Module | Date rebuilt | Can narrate? |

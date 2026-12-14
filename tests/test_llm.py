@@ -67,6 +67,18 @@ def test_ollama_request_shape():
     assert seen["url"] == "http://localhost:11434/api/chat"
     assert seen["body"]["format"] == "json"
     assert seen["body"]["options"]["temperature"] == 0
+    assert seen["body"]["options"]["num_ctx"] == Settings().llm_num_ctx  # never Ollama's default
+    assert seen["body"]["options"]["num_predict"] == Settings().llm_max_tokens
+
+
+def test_prompt_that_might_not_fit_is_refused_not_cut():
+    calls = []
+    llm = OllamaLLM(Settings(llm_num_ctx=1000, llm_max_tokens=200),
+                    http=httpx.Client(transport=httpx.MockTransport(
+                        lambda r: calls.append(r) or httpx.Response(200))))
+    with pytest.raises(LLMUnavailable, match="prompt too long"):
+        llm.complete("s" * 1000, "u" * 1000)
+    assert calls == []  # nothing was sent
 
 
 def test_ollama_error_becomes_llm_unavailable():

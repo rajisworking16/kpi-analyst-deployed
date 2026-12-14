@@ -1,0 +1,26 @@
+/* Plain, readable styles. No framework. */
+:root { font-family: system-ui, sans-serif; color: #1d2433; background: #f6f7f9; }
+main { max-width: 860px; margin: 0 auto; padding: 1.5rem; }
+header { display: flex; justify-content: space-between; align-items: center; }
+h1 { font-size: 1.4rem; margin: 0; }
+nav { display: flex; gap: 0.5rem; margin: 1rem 0; }
+button { font: inherit; padding: 0.4rem 0.9rem; border-radius: 6px; border: 1px solid #2f5bd3;
+  background: #2f5bd3; color: white; cursor: pointer; }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+button.secondary, button.tab { background: white; color: #2f5bd3; }
+button.tab.active { background: #2f5bd3; color: white; }
+input, select { font: inherit; padding: 0.4rem; border: 1px solid #c5cad5; border-radius: 6px; }
+form.ask { display: flex; gap: 0.5rem; }
+form.ask input:first-child { flex: 1; }
+.card { background: white; border: 1px solid #e1e4ea; border-radius: 8px; padding: 1rem;
+  margin: 0.75rem 0; }
+.card h3 { margin: 0 0 0.25rem; font-size: 1.05rem; }
+.meta { color: #5b6476; font-size: 0.9rem; margin: 0.25rem 0; }
+.answer { line-height: 1.55; }
+.cite { background: #eef2fd; color: #2f5bd3; border-radius: 4px; padding: 0 0.3rem;
+  font-size: 0.8rem; }
+.ok { color: #1c7c3a; }
+.bad, .error { color: #b3261e; }
+.actions { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+.actions input { flex: 1; }
+.sources pre { background: #f6f7f9; padding: 0.5rem; overflow-x: auto; font-size: 0.8rem; }

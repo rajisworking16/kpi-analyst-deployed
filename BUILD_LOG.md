@@ -11,6 +11,7 @@ added in the next commit, because a commit can't contain its own hash.
 | 3 planner/writer/pipeline | 5983f5d | 121 / - |
 | 4 approvals + audit | 4cd17b2 | 133 / - |
 | 5 API | f059c0d | 145 / - |
+| 6 evals + CI | 8c0f090 | 234 / - |
 
 ## Judgment calls
 - **Ratio contribution has three parts, not two.** The build prompt asked for rate effect + mix effect with old weights, plus a test that contributions sum to the overall change. Those two parts alone fall short by sum((w1 - w0)(r1 - r0)), so that test can't pass. Added `interaction_effect = (w1 - w0)(r1 - r0)`; contribution = rate + mix + interaction, which sums exactly. Derivation in `app/tools/decompose.py`; `tests/test_decompose.py::test_rate_mix_needs_interaction_to_add_up` shows the gap with hand numbers.

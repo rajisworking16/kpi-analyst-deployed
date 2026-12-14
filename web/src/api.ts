@@ -62,6 +62,21 @@ export interface ApprovedAnswer {
   sources: QueryRecord[];
 }
 
+// A question as its asker sees it (GET /api/my/questions, and /api/ask for a
+// stakeholder). `answer` and `sources` are filled only once a reviewer approved it;
+// a refusal's fixed text (no numbers, no data) is shown at once.
+export interface MyQuestion {
+  id: number;
+  question: string;
+  status: "pending" | "approved" | "rejected";
+  refused: boolean;
+  asked_at: string;
+  answer: string | null;
+  sources: QueryRecord[];
+  approved_by?: string | null;
+  approved_at?: string | null;
+}
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -95,6 +110,12 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ question, month: month || null }),
     }),
+  askAsStakeholder: (who: Identity, question: string, month?: string) =>
+    call<MyQuestion>(who, "/ask", {
+      method: "POST",
+      body: JSON.stringify({ question, month: month || null }),
+    }),
+  myQuestions: (who: Identity) => call<MyQuestion[]>(who, "/my/questions"),
   reviewQueue: (who: Identity) => call<PendingAnswer[]>(who, "/review/queue"),
   approve: (who: Identity, id: number, note: string) =>
     call<PendingAnswer>(who, `/review/answers/${id}/approve`, {

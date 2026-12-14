@@ -154,12 +154,14 @@ class ApprovalStore:
             raise KeyError(answer_id)
         return self._row(row)
 
-    def list_answers(self, status: Status | None = None) -> list[dict[str, Any]]:
-        sql, params = "SELECT * FROM answers", ()
-        if status is not None:
-            sql, params = sql + " WHERE status = ?", (str(status),)
-        with self._tx() as con:
-            rows = con.execute(sql + " ORDER BY id DESC", params).fetchall()
+    def list_answers(self, status: Status | None = None, asked_by: str | None = None
+                     ) -> list[dict[str, Any]]:
+        st = None if status is None else str(status)
+        with self._tx() as con:  # a fixed query; a None filter matches every row
+            rows = con.execute(
+                "SELECT * FROM answers WHERE (? IS NULL OR status = ?) "
+                "AND (? IS NULL OR asked_by = ?) ORDER BY id DESC",
+                (st, st, asked_by, asked_by)).fetchall()
         return [self._row(r) for r in rows]
 
     def audit_rows(self, answer_id: int | None = None) -> list[dict[str, Any]]:

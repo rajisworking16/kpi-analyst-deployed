@@ -10,9 +10,11 @@ from fastapi.testclient import TestClient
 from app.api.main import create_app
 from app.approvals import ApprovalStore
 from app.catalogue import load_catalogue
+from app.citations import check_draft, extract_numbers
 from app.config import Settings
 from app.llm.fake import ScriptedLLM
 from app.tools import ToolContext, get_metric
+from app.tools.records import QueryRecord
 
 ANALYST = {"X-User": "ana", "X-Role": "analyst"}
 REVIEWER = {"X-User": "rev", "X-Role": "reviewer"}
@@ -82,7 +84,6 @@ def test_writer_failure_cannot_be_approved(client, replies, fixture_con):
 
 
 @pytest.mark.parametrize("headers,path,method", [
-    (STAKEHOLDER, "/api/ask", "post"),
     (ANALYST, "/api/review/queue", "get"),
     (STAKEHOLDER, "/api/review/queue", "get"),
 ])
@@ -126,3 +127,63 @@ def test_review_detail_includes_audit(client, replies, fixture_con):
     aid = ask(client).json()["id"]
     detail = client.get(f"/api/review/answers/{aid}", headers=REVIEWER).json()
     assert [a["action"] for a in detail["audit"]] == ["submit"]
+
+
+REFUSE = json.dumps({"action": "refuse", "category": "out_of_catalogue",
+                     "reason": "profit needs cost data"})
+
+
+def records_from_sources(sources: list[dict]) -> dict[str, QueryRecord]:
+    return {s["query_id"]: QueryRecord(query_id=s["query_id"], tool=s["tool"],
+                                       args=s["args"], sql=s["sql"], params={},
+                                       result=s["result"]) for s in sources}
+
+
+def test_stakeholder_asks_and_sees_the_answer_only_after_approval(client, replies,
+                                                                  fixture_con):
+    replies += [PLAN, good_writer_reply(fixture_con)]
+    r = ask(client, headers=STAKEHOLDER)
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status"] == "pending" and body["answer"] is None and body["sources"] == []
+    assert "draft" not in json.dumps(body)  # no unapproved draft leaks
+    mine = client.get("/api/my/questions", headers=STAKEHOLDER).json()
+    assert [(m["id"], m["status"], m["answer"]) for m in mine] == [(body["id"], "pending",
+                                                                    None)]
+    assert client.get("/api/my/questions", headers=ANALYST).json() == []  # own only
+
+    client.post(f"/api/review/answers/{body['id']}/approve", headers=REVIEWER)
+    [mine] = client.get("/api/my/questions", headers=STAKEHOLDER).json()
+    assert mine["status"] == "approved" and "[q:" in mine["answer"] and mine["sources"]
+
+
+def test_stakeholder_sees_a_refusal_at_once_and_it_has_no_numbers(client, replies):
+    replies += [REFUSE]
+    body = ask(client, headers=STAKEHOLDER, question="What was profit?").json()
+    assert body["refused"] and "can't answer that" in body["answer"]
+    assert body["sources"] == [] and extract_numbers(body["answer"]) == []
+    assert "profit needs cost data" not in json.dumps(body)  # model's reason stays internal
+
+
+def test_rejected_answer_is_never_shown_to_the_stakeholder(client, replies, fixture_con):
+    replies += [PLAN, good_writer_reply(fixture_con)]
+    aid = ask(client, headers=STAKEHOLDER).json()["id"]
+    client.post(f"/api/review/answers/{aid}/reject", headers=REVIEWER)
+    [mine] = client.get("/api/my/questions", headers=STAKEHOLDER).json()
+    assert mine["status"] == "rejected" and mine["answer"] is None
+
+
+def test_every_number_in_api_answers_traces_to_its_cited_sources(client, replies,
+                                                                 fixture_con):
+    """Rule A on the API payloads the UI renders, not just on the pipeline."""
+    replies += [PLAN, good_writer_reply(fixture_con)]
+    asked = ask(client).json()
+    draft = asked["answer"]["draft"]
+    report = check_draft(draft, records_from_sources(asked["answer"]["records"]))
+    assert report.passed and report.total_numbers > 0
+
+    client.post(f"/api/review/answers/{asked['id']}/approve", headers=REVIEWER)
+    for view in (client.get(f"/api/answers/approved/{asked['id']}").json(),
+                 client.get("/api/my/questions", headers=ANALYST).json()[0]):
+        report = check_draft(view["answer"], records_from_sources(view["sources"]))
+        assert report.passed and report.total_numbers > 0

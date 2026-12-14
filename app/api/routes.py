@@ -1,9 +1,14 @@
 """HTTP routes. Three audiences, three groups:
 
-  ask          analyst/reviewer   POST /api/ask           question -> pending answer
+  ask          any role           POST /api/ask           question -> pending answer
+               any role           GET  /api/my/questions  the caller's own questions
   review       reviewer           GET  /api/review/queue, POST .../approve | .../reject
   stakeholder  any role           GET  /api/answers/approved[/{id}]  approved ONLY
 
+A stakeholder may ask, but never sees an unapproved draft: /api/ask and
+/api/my/questions show them the status, and the answer text and sources only once a
+reviewer has approved it. A refusal is the exception: its text is fixed wording with
+no numbers and no data (app/writer/writer.py::refusal_text), so it is shown at once.
 The stakeholder routes read only approved answers: a pending or rejected id is a 404,
 the same as an id that does not exist, so they can't even confirm it exists.
 """
@@ -49,6 +54,20 @@ def _stakeholder_view(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _asker_view(row: dict[str, Any]) -> dict[str, Any]:
+    """What a stakeholder sees of their own question: never an unapproved draft."""
+    p = row["payload"]
+    refused = p.get("refusal") is not None
+    view: dict[str, Any] = {"id": row["id"], "question": row["question"],
+                            "status": row["status"], "refused": refused,
+                            "asked_at": row["created_at"], "answer": None, "sources": []}
+    if row["status"] == Status.APPROVED:
+        view.update({k: v for k, v in _stakeholder_view(row).items() if k != "id"})
+    elif refused:
+        view["answer"] = p["draft"]
+    return view
+
+
 @router.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
@@ -62,7 +81,6 @@ def metrics(state: StateDep) -> dict[str, Any]:
 @router.post("/ask")
 def ask(body: AskBody, user: UserDep,
         state: StateDep) -> dict[str, Any]:
-    require(user, Role.ANALYST, Role.REVIEWER)
     try:
         con = connect_read_only(state.settings.duckdb_path)
     except FileNotFoundError as e:
@@ -77,7 +95,14 @@ def ask(body: AskBody, user: UserDep,
         con.close()
     payload = answer.to_dict()
     answer_id = state.store.submit(payload, user.name, user.role)
+    if user.role == Role.STAKEHOLDER:
+        return _asker_view(state.store.get(answer_id))
     return {"id": answer_id, "status": Status.PENDING.value, "answer": payload}
+
+
+@router.get("/my/questions")
+def my_questions(user: UserDep, state: StateDep) -> list[dict[str, Any]]:
+    return [_asker_view(r) for r in state.store.list_answers(asked_by=user.name)]
 
 
 @router.get("/review/queue")

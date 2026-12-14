@@ -4,17 +4,19 @@ import { useState } from "react";
 import type { Identity, Role } from "./api";
 import { Approved } from "./screens/Approved";
 import { Ask } from "./screens/Ask";
+import { MyQuestions } from "./screens/MyQuestions";
 import { Review } from "./screens/Review";
 
-type Screen = "ask" | "review" | "approved";
+type Screen = "ask" | "mine" | "review" | "approved";
 
 const SCREENS: Record<Role, Screen[]> = {
   analyst: ["ask", "approved"],
   reviewer: ["review", "ask", "approved"],
-  stakeholder: ["approved"],
+  stakeholder: ["mine", "approved"],
 };
 const LABELS: Record<Screen, string> = {
   ask: "Ask",
+  mine: "My questions",
   review: "Review queue",
   approved: "Approved answers",
 };
@@ -56,6 +58,7 @@ export function App() {
         ))}
       </nav>
       {current === "ask" && <Ask who={who} />}
+      {current === "mine" && <MyQuestions who={who} />}
       {current === "review" && <Review who={who} />}
       {current === "approved" && <Approved who={who} />}
     </main>

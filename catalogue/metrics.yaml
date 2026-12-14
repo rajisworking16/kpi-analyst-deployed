@@ -56,6 +56,21 @@ decompositions:
   share: >
     contribution = segment share in month_b - segment share in month_a.
 
+# Concentrated or broad (app/tools/concentration.py). Chosen on 2026-12-14 BEFORE any
+# eval run used it, from first principles, not fitted to any eval question: a change
+# is concentrated when one segment holds at least 25 percentage points more of the
+# change than of the base, i.e. at least a quarter of the change is not explained by
+# that segment's size. Do not tune this value against eval results.
+breakdown:
+  concentration_cutoff_pp: 25
+  rule: >
+    share_of_change_pct = contribution / overall change * 100 (share metrics:
+    |contribution| / sum of |contributions| * 100); share_of_base_pct = the segment's
+    share of month_a (additive: value share; ratio: denominator weight; share: its
+    share); excess_share_pp = share_of_change_pct - share_of_base_pct. The lead segment
+    has the largest excess. The change is concentrated if that excess is at least
+    concentration_cutoff_pp; otherwise it is broad.
+
 dimensions:
   category:
     column: category

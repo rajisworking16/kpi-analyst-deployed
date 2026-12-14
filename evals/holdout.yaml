@@ -269,3 +269,21 @@ questions:
   metrics: [avg_review_score]
   expected_call: {tool: get_metric, args: {metric: avg_review_score, month: 2018-04}}
   expected_fields: [value]
+
+# ---------------------------------------------------------------- decoy (added 2026-12-14)
+# Added with the concentration cutoff (catalogue `breakdown`), before any run used
+# either, to check the cutoff on a broad change it was not chosen against. The tuning
+# decoy is v1_s12 (revenue); this one uses orders.
+- id: h22_decoy_orders_broad
+  question: What caused orders to fall?
+  context: {month: 2018-05}
+  split: holdout
+  source: v2
+  kind: why
+  expect: answer
+  metrics: [orders]
+  scenario:
+    ops:
+    - {op: delete_random, fraction: [0.15, 0.25]}
+    truth:
+    - {dimension: overall, segment: broad, aliases: []}

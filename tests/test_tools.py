@@ -149,7 +149,7 @@ def test_breakdown_order_metric_by_category_returns_overlap_note(ctx, metric):
     r = breakdown_change(ctx, metric, A, B, "category").result
     assert r["partition"] is False
     assert "overlap_note" in r
-    assert all("share_of_change_pct" not in row for row in r["segments"])
+    assert isinstance(r["concentrated"], bool)  # still judged, with approximate shares
 
 
 def test_breakdown_freight_ratio_by_category_partitions(ctx):

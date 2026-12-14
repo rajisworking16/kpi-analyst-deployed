@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 # Columns of the order_lines view that may be used as a dimension. Anything else is
 # refused, even if the YAML names it.
@@ -65,11 +65,20 @@ class Metric(BaseModel):
         return self
 
 
+class BreakdownRules(BaseModel):
+    """How breakdown_change decides whether a change is concentrated or broad."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    concentration_cutoff_pp: float = Field(gt=0, le=100)
+    rule: str
+
+
 class Catalogue(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     version: int
     decompositions: dict[Literal["additive", "ratio", "share"], str]
+    breakdown: BreakdownRules
     dimensions: dict[str, Dimension]
     metrics: dict[str, Metric]
 

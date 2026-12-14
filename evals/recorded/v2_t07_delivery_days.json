@@ -1,0 +1,40 @@
+{
+ "id": "v2_t07_delivery_days",
+ "question": "What is the average delivery time in days?",
+ "month": "2018-05",
+ "source": "ollama",
+ "model": "qwen2.5:7b",
+ "db": "fixture",
+ "fixture_seed": 42,
+ "scenario_injected": false,
+ "recorded_at": "2026-12-14T03:47:33+00:00",
+ "git_sha": "f059c0d5506d876af2a148840d1c40cca87fd5c6",
+ "planner_raw": "{\"action\": \"call\", \"calls\": [{\"tool\": \"get_metric\", \"args\": {\"metric\": \"avg_delivery_days\", \"month\": \"2018-05\"}}]}",
+ "writer_raw": [
+  "{\"sentences\": [{\"text\": \"The average delivery time in May 2018 was 17.2 days.\", \"cite\": [\"ab69ce84\"]}]}"
+ ],
+ "expected": {
+  "refused": false,
+  "refusal_category": null,
+  "plan": {
+   "calls": [
+    {
+     "tool": "get_metric",
+     "args": {
+      "metric": "avg_delivery_days",
+      "month": "2018-05"
+     }
+    }
+   ]
+  },
+  "query_ids": [
+   "ab69ce84"
+  ],
+  "draft": "The average delivery time in May 2018 was 17.2 days [q:ab69ce84].",
+  "citation": {
+   "passed": true,
+   "total_numbers": 1,
+   "unsupported_numbers": 0
+  }
+ }
+}

@@ -1,8 +1,8 @@
-# Commands from CLAUDE.md. Web checks run only once web/package.json exists (step 7).
+# Commands from CLAUDE.md. Web checks run only when web/package.json exists.
 PY := .venv/bin/python
 HAS_WEB := $(wildcard web/package.json)
 
-.PHONY: setup data fixture test evals dev mcp
+.PHONY: setup data fixture test evals record freshness dev mcp
 
 setup:
 	python3 -m venv .venv
@@ -21,6 +21,7 @@ fixture:
 test:
 	$(PY) -m pytest -q
 	$(PY) -m ruff check .
+	$(PY) -m scripts.check_freshness
 ifneq ($(HAS_WEB),)
 	cd web && npx vitest run && npx tsc --noEmit
 else
@@ -30,8 +31,19 @@ endif
 evals:
 	$(PY) -m scripts.run_evals
 
-dev:
-	@echo "API and web arrive in steps 5 and 7"
+record:
+	$(PY) -m scripts.record_llm_outputs
 
+freshness:
+	$(PY) -m scripts.check_freshness
+
+# API on :8000 and web on :5173; Ctrl-C stops both.
+dev:
+	@trap 'kill 0' INT TERM; \
+	$(PY) -m uvicorn app.api.main:create_app --factory --reload --port 8000 & \
+	(cd web && npx vite --port 5173) & \
+	wait
+
+# MCP server on stdio. Role from MCP_ROLE (analyst|reviewer|stakeholder).
 mcp:
-	@echo "MCP server arrives in step 8"
+	$(PY) -m app.mcp_server.server

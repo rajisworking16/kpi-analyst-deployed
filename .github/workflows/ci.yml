@@ -1,0 +1,57 @@
+# Tier 1 eval gate: runs on every push and PR. Never sees real data (design rule B):
+# every test builds and uses the synthetic fixture DuckDB.
+# Tier 2 (real model + real data) is local only: `make evals`.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  tier1:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # rule C: the freshness check reads git commit times
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Install Python dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: ruff
+        run: ruff check .
+
+      - name: pytest (fixture DB, catalogue templates, citation checker, replay, MCP)
+        run: python -m pytest -q
+
+      - name: Eval freshness and thresholds (rule C)
+        run: python -m scripts.check_freshness
+
+      - uses: actions/setup-node@v4
+        if: hashFiles('web/package.json') != ''
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install web dependencies
+        if: hashFiles('web/package.json') != ''
+        working-directory: web
+        run: npm ci
+
+      - name: tsc
+        if: hashFiles('web/package.json') != ''
+        working-directory: web
+        run: npx tsc --noEmit
+
+      - name: Vitest
+        if: hashFiles('web/package.json') != ''
+        working-directory: web
+        run: npx vitest run

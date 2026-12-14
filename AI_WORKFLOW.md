@@ -5,7 +5,7 @@ This repo was built with AI coding tools (Claude Code and Codex) and is being le
 ## Tools used
 | Tool | Used for |
 |---|---|
-| Claude Code | [fill in] |
+| Claude Code | Built steps 1a to 8 (catalogue, tools, citations, planner/writer, approvals, API, evals + CI, web, MCP) from CLAUDE.md and the owner's decisions; see BUILD_LOG.md |
 | Codex | [fill in] |
 
 ## Where AI helped

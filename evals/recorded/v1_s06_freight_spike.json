@@ -1,0 +1,62 @@
+{
+ "id": "v1_s06_freight_spike",
+ "question": "Why did the freight ratio rise?",
+ "month": "2018-05",
+ "source": "ollama",
+ "model": "qwen2.5:7b",
+ "db": "fixture",
+ "fixture_seed": 42,
+ "scenario_injected": true,
+ "recorded_at": "2026-12-14T03:40:52+00:00",
+ "git_sha": "f059c0d5506d876af2a148840d1c40cca87fd5c6",
+ "planner_raw": "{\"action\": \"call\", \"calls\": [{\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"freight_ratio\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"category\"}}, {\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"freight_ratio\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"customer_state\"}}, {\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"freight_ratio\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"seller_state\"}}]}",
+ "writer_raw": [
+  "{\"sentences\": [{\"text\": \"The freight ratio increased by 40.8% from April to May 2018, driven primarily by the housewares category, which contributed 31.1% to the overall change.\", \"cite\": [\"bb1976fd\"]}]}"
+ ],
+ "expected": {
+  "refused": false,
+  "refusal_category": null,
+  "plan": {
+   "calls": [
+    {
+     "tool": "breakdown_change",
+     "args": {
+      "metric": "freight_ratio",
+      "month_a": "2018-04",
+      "month_b": "2018-05",
+      "dimension": "category"
+     }
+    },
+    {
+     "tool": "breakdown_change",
+     "args": {
+      "metric": "freight_ratio",
+      "month_a": "2018-04",
+      "month_b": "2018-05",
+      "dimension": "customer_state"
+     }
+    },
+    {
+     "tool": "breakdown_change",
+     "args": {
+      "metric": "freight_ratio",
+      "month_a": "2018-04",
+      "month_b": "2018-05",
+      "dimension": "seller_state"
+     }
+    }
+   ]
+  },
+  "query_ids": [
+   "bb1976fd",
+   "c1016923",
+   "058fa7ba"
+  ],
+  "draft": "The freight ratio increased by 40.8% from April to May 2018, driven primarily by the housewares category, which contributed 31.1% to the overall change [q:bb1976fd].",
+  "citation": {
+   "passed": true,
+   "total_numbers": 2,
+   "unsupported_numbers": 0
+  }
+ }
+}

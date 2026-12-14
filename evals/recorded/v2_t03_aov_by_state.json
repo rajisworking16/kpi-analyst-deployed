@@ -1,0 +1,41 @@
+{
+ "id": "v2_t03_aov_by_state",
+ "question": "What was the average order value in each customer state?",
+ "month": "2018-05",
+ "source": "ollama",
+ "model": "qwen2.5:7b",
+ "db": "fixture",
+ "fixture_seed": 42,
+ "scenario_injected": false,
+ "recorded_at": "2026-12-14T03:47:06+00:00",
+ "git_sha": "f059c0d5506d876af2a148840d1c40cca87fd5c6",
+ "planner_raw": "{\"action\": \"call\", \"calls\": [{\"tool\": \"get_metric\", \"args\": {\"metric\": \"aov\", \"month\": \"2018-05\", \"dimension\": \"customer_state\"}}]}",
+ "writer_raw": [
+  "{\"sentences\": [{\"text\": \"In May 2018, the average order value varied by state, with S\u00e3o Paulo at 457.92 BRL, Rio de Janeiro at 435.19 BRL, Rio Grande do Sul at 420.67 BRL, Minas Gerais at 366.33 BRL, and Paran\u00e1 at 235.73 BRL.\", \"cite\": [\"75644629\"]}] }"
+ ],
+ "expected": {
+  "refused": false,
+  "refusal_category": null,
+  "plan": {
+   "calls": [
+    {
+     "tool": "get_metric",
+     "args": {
+      "metric": "aov",
+      "month": "2018-05",
+      "dimension": "customer_state"
+     }
+    }
+   ]
+  },
+  "query_ids": [
+   "75644629"
+  ],
+  "draft": "In May 2018, the average order value varied by state, with S\u00e3o Paulo at 457.92 BRL, Rio de Janeiro at 435.19 BRL, Rio Grande do Sul at 420.67 BRL, Minas Gerais at 366.33 BRL, and Paran\u00e1 at 235.73 BRL [q:75644629].",
+  "citation": {
+   "passed": true,
+   "total_numbers": 5,
+   "unsupported_numbers": 0
+  }
+ }
+}

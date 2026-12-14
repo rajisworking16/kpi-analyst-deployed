@@ -1,8 +1,8 @@
 """The planner prompt: catalogue + rules + the question -> JSON plan or refusal.
 
 Built from the catalogue at run time, so adding a metric to metrics.yaml is enough for
-the planner to see it. The examples below are written for the prompt; none is copied
-from evals/holdout.yaml (holdout questions must never shape the prompt).
+the planner to see it. The examples below were written for the prompt; none is copied
+from the held-out eval questions, which must never shape the prompt.
 """
 
 from __future__ import annotations

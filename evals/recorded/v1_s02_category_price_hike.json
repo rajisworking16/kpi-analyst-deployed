@@ -1,0 +1,83 @@
+{
+ "id": "v1_s02_category_price_hike",
+ "question": "Why did AOV rise?",
+ "month": "2018-05",
+ "source": "ollama",
+ "model": "qwen2.5:7b",
+ "db": "fixture",
+ "fixture_seed": 42,
+ "scenario_injected": true,
+ "recorded_at": "2026-12-14T03:39:05+00:00",
+ "git_sha": "f059c0d5506d876af2a148840d1c40cca87fd5c6",
+ "planner_raw": "{\"action\": \"call\", \"calls\": [{\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"aov\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"category\"}}, {\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"aov\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"customer_state\"}}, {\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"aov\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"seller_state\"}}, {\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"aov\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"seller_id\"}}, {\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"aov\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"payment_type\"}}]}",
+ "writer_raw": [
+  "{ \"id\": \"ae678913\", \"tool\": \"breakdown_change\", \"result\": { \"metric\": \"aov\", \"label\": \"Average order value\", \"unit\": \"BRL\", \"dimension\": \"payment_type\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"method\": \"ratio\", \"value_a\": 463.448947, \"value_b\": 402.675825, \"overall_change\": -60.773123, \"overall_pct_change\": -13.113229, \"segments\": [ { \"segment\": \"voucher\", \"value_a\": 528.4, \"value_b\": 415.461733, \"contribution\": -27.441612, \"rate_effect\": -25.75785, \"mix_effect\": 2.278984, \"interaction_effect\": -3.962746, \"weight_a\": 0.22807, \"weight_b\": 0.263158, \"share_of_change_pct\": 45.154191 }, { \"segment\": \"debit_card\", \"value_a\": 506.794286, \"value_b\": 427.815235, \"contribution\": -26.596934, \"rate_effect\": -29.097545, \"mix_effect\": -3.041778, \"interaction_effect\": 5.54239, \"weight_a\": 0.368421, \"weight_b\": 0.298246, \"share_of_change_pct\": 43.764303 }, { \"segment\": \"credit_card\", \"value_a\": 437.224444, \"value_b\": 395.7046, \"contribution\": -7.744262, \"rate_effect\": -6.555765, \"mix_effect\": -0.460079, \"interaction_effect\": -0.728418, \"weight_a\": 0.157895, \"weight_b\": 0.175439, \"share_of_change_pct\": 12.742907 }, { \"segment\": \"boleto\", \"value_a\": 354.977857, \"value_b\": 366.046067, \"contribution\": 1.009685, \"rate_effect\": 2.718508, \"mix_effect\": -1.903002, \"interaction_effect\": 0.194179, \"weight_a\": 0.245614, \"weight_b\": 0.263158, \"share_of_change_pct\": -1.661401 } ], \"segments_considered\": 4, \"other_segments_contribution\": 0.0, \"contributions_sum\": -60.773123, \"partition\": true, \"caveat\": \"Contributions are arithmetic attribution of the change, not causes.\" } }",
+  "{ \"id\": \"ae678913\", \"tool\": \"breakdown_change\", \"result\": { \"metric\": \"aov\", \"label\": \"Average order value\", \"unit\": \"BRL\", \"dimension\": \"payment_type\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"method\": \"ratio\", \"value_a\": 463.45, \"value_b\": 402.68, \"overall_change\": -60.77, \"overall_pct_change\": -13.11, \"segments\": [ { \"segment\": \"voucher\", \"value_a\": 528.4, \"value_b\": 415.46, \"contribution\": -27.44, \"rate_effect\": -25.76, \"mix_effect\": 2.28, \"interaction_effect\": -3.96, \"weight_a\": 0.23, \"weight_b\": 0.26, \"share_of_change_pct\": 45.15 }, { \"segment\": \"debit_card\", \"value_a\": 506.79, \"value_b\": 427.82, \"contribution\": -26.60, \"rate_effect\": -29.10, \"mix_effect\": -3.04, \"interaction_effect\": 5.54, \"weight_a\": 0.37, \"weight_b\": 0.30, \"share_of_change_pct\": 43.76 }, { \"segment\": \"credit_card\", \"value_a\": 437.22, \"value_b\": 395.70, \"contribution\": -7.74, \"rate_effect\": -6.56, \"mix_effect\": -0.46, \"interaction_effect\": -0.73, \"weight_a\": 0.16, \"weight_b\": 0.18, \"share_of_change_pct\": 12.74 }, { \"segment\": \"boleto\", \"value_a\": 354.98, \"value_b\": 366.05, \"contribution\": 1.01, \"rate_effect\": 2.72, \"mix_effect\": -1.90, \"interaction_effect\": 0.19, \"weight_a\": 0.25, \"weight_b\": 0.26, \"share_of_change_pct\": -1.66 } ], \"segments_considered\": 4, \"other_segments_contribution\": 0.0, \"contributions_sum\": -60.77, \"partition\": true, \"caveat\": \"Contributions are arithmetic attribution of the change, not causes.\" } }"
+ ],
+ "expected": {
+  "refused": false,
+  "refusal_category": null,
+  "plan": {
+   "calls": [
+    {
+     "tool": "breakdown_change",
+     "args": {
+      "metric": "aov",
+      "month_a": "2018-04",
+      "month_b": "2018-05",
+      "dimension": "category"
+     }
+    },
+    {
+     "tool": "breakdown_change",
+     "args": {
+      "metric": "aov",
+      "month_a": "2018-04",
+      "month_b": "2018-05",
+      "dimension": "customer_state"
+     }
+    },
+    {
+     "tool": "breakdown_change",
+     "args": {
+      "metric": "aov",
+      "month_a": "2018-04",
+      "month_b": "2018-05",
+      "dimension": "seller_state"
+     }
+    },
+    {
+     "tool": "breakdown_change",
+     "args": {
+      "metric": "aov",
+      "month_a": "2018-04",
+      "month_b": "2018-05",
+      "dimension": "seller_id"
+     }
+    },
+    {
+     "tool": "breakdown_change",
+     "args": {
+      "metric": "aov",
+      "month_a": "2018-04",
+      "month_b": "2018-05",
+      "dimension": "payment_type"
+     }
+    }
+   ]
+  },
+  "query_ids": [
+   "00889fc8",
+   "dafec4c4",
+   "b6e81b3d",
+   "e9c15970",
+   "ae678913"
+  ],
+  "draft": "{ \"id\": \"ae678913\", \"tool\": \"breakdown_change\", \"result\": { \"metric\": \"aov\", \"label\": \"Average order value\", \"unit\": \"BRL\", \"dimension\": \"payment_type\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"method\": \"ratio\", \"value_a\": 463.45, \"value_b\": 402.68, \"overall_change\": -60.77, \"overall_pct_change\": -13.11, \"segments\": [ { \"segment\": \"voucher\", \"value_a\": 528.4, \"value_b\": 415.46, \"contribution\": -27.44, \"rate_effect\": -25.76, \"mix_effect\": 2.28, \"interaction_effect\": -3.96, \"weight_a\": 0.23, \"weight_b\": 0.26, \"share_of_change_pct\": 45.15 }, { \"segment\": \"debit_card\", \"value_a\": 506.79, \"value_b\": 427.82, \"contribution\": -26.60, \"rate_effect\": -29.10, \"mix_effect\": -3.04, \"interaction_effect\": 5.54, \"weight_a\": 0.37, \"weight_b\": 0.30, \"share_of_change_pct\": 43.76 }, { \"segment\": \"credit_card\", \"value_a\": 437.22, \"value_b\": 395.70, \"contribution\": -7.74, \"rate_effect\": -6.56, \"mix_effect\": -0.46, \"interaction_effect\": -0.73, \"weight_a\": 0.16, \"weight_b\": 0.18, \"share_of_change_pct\": 12.74 }, { \"segment\": \"boleto\", \"value_a\": 354.98, \"value_b\": 366.05, \"contribution\": 1.01, \"rate_effect\": 2.72, \"mix_effect\": -1.90, \"interaction_effect\": 0.19, \"weight_a\": 0.25, \"weight_b\": 0.26, \"share_of_change_pct\": -1.66 } ], \"segments_considered\": 4, \"other_segments_contribution\": 0.0, \"contributions_sum\": -60.77, \"partition\": true, \"caveat\": \"Contributions are arithmetic attribution of the change, not causes.\" } }",
+  "citation": {
+   "passed": false,
+   "total_numbers": 42,
+   "unsupported_numbers": 42
+  }
+ }
+}

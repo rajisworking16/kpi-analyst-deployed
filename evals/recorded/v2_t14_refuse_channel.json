@@ -1,0 +1,26 @@
+{
+ "id": "v2_t14_refuse_channel",
+ "question": "Which marketing channel brought in the most new customers?",
+ "month": "2018-05",
+ "source": "ollama",
+ "model": "qwen2.5:7b",
+ "db": "fixture",
+ "fixture_seed": 42,
+ "scenario_injected": false,
+ "recorded_at": "2026-12-14T03:47:48+00:00",
+ "git_sha": "f059c0d5506d876af2a148840d1c40cca87fd5c6",
+ "planner_raw": "{\"action\": \"refuse\", \"category\": \"out_of_catalogue\", \"reason\": \"marketing channel data is not in the catalogue\"}",
+ "writer_raw": [],
+ "expected": {
+  "refused": true,
+  "refusal_category": "out_of_catalogue",
+  "plan": null,
+  "query_ids": [],
+  "draft": "I can't answer that from the approved metric catalogue. Available metrics: revenue, orders, average order value, freight ratio, average delivery days, late delivery rate, average review score, cancellation rate, payment mix share, active customers.",
+  "citation": {
+   "passed": true,
+   "total_numbers": 0,
+   "unsupported_numbers": 0
+  }
+ }
+}

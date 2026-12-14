@@ -1,0 +1,83 @@
+{
+ "id": "v1_s01_category_demand_drop",
+ "question": "Why did revenue drop?",
+ "month": "2018-05",
+ "source": "ollama",
+ "model": "qwen2.5:7b",
+ "db": "fixture",
+ "fixture_seed": 42,
+ "scenario_injected": true,
+ "recorded_at": "2026-12-14T03:37:45+00:00",
+ "git_sha": "f059c0d5506d876af2a148840d1c40cca87fd5c6",
+ "planner_raw": "{\"action\": \"call\", \"calls\": [{\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"revenue\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"category\"}}, {\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"revenue\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"customer_state\"}}, {\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"revenue\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"seller_state\"}}, {\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"revenue\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"seller_id\"}}, {\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"revenue\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"payment_type\"}}]}",
+ "writer_raw": [
+  "{\"sentences\": [{\"text\": \"Revenue dropped by 34.3% from April to May 2018, with the health and beauty category moving most, contributing -30.3 BRL, or 33.5% of the overall change.\", \"cite\": [\"dfb30126\"]}, {\"text\": \"This decline was also seen across different customer states, with Paran\u00e1 and Minas Gerais contributing the largest negative changes, each reducing revenue by over 4000 BRL.\", \"cite\": [\"b7ec7909\"]}, {\"text\": \"Sellers from S\u00e3o Paulo and Rio de Janeiro also significantly impacted the revenue drop, with SP sellers contributing the largest negative change of -3987 BRL.\", \"cite\": [\"563a5d90\"]}]}",
+  "{\"sentences\": [{\"text\": \"Revenue dropped by 34.3% from April to May 2018, with the health and beauty category moving most, contributing -3032.9 BRL, or 33.5% of the overall change [q:dfb30126]. This decline was also seen across different customer states, with Paran\u00e1 and Minas Gerais contributing the largest negative changes, each reducing revenue by over 4526.71 BRL [q:b7ec7909]. Sellers from S\u00e3o Paulo and Rio de Janeiro also significantly impacted the revenue drop, with SP sellers contributing the largest negative change of -3987.22 BRL [q:563a5d90].\"}]}"
+ ],
+ "expected": {
+  "refused": false,
+  "refusal_category": null,
+  "plan": {
+   "calls": [
+    {
+     "tool": "breakdown_change",
+     "args": {
+      "metric": "revenue",
+      "month_a": "2018-04",
+      "month_b": "2018-05",
+      "dimension": "category"
+     }
+    },
+    {
+     "tool": "breakdown_change",
+     "args": {
+      "metric": "revenue",
+      "month_a": "2018-04",
+      "month_b": "2018-05",
+      "dimension": "customer_state"
+     }
+    },
+    {
+     "tool": "breakdown_change",
+     "args": {
+      "metric": "revenue",
+      "month_a": "2018-04",
+      "month_b": "2018-05",
+      "dimension": "seller_state"
+     }
+    },
+    {
+     "tool": "breakdown_change",
+     "args": {
+      "metric": "revenue",
+      "month_a": "2018-04",
+      "month_b": "2018-05",
+      "dimension": "seller_id"
+     }
+    },
+    {
+     "tool": "breakdown_change",
+     "args": {
+      "metric": "revenue",
+      "month_a": "2018-04",
+      "month_b": "2018-05",
+      "dimension": "payment_type"
+     }
+    }
+   ]
+  },
+  "query_ids": [
+   "dfb30126",
+   "b7ec7909",
+   "563a5d90",
+   "31af06d5",
+   "3f9c774f"
+  ],
+  "draft": "Revenue dropped by 34.3% from April to May 2018, with the health and beauty category moving most, contributing -3032.9 BRL, or 33.5% of the overall change [q:dfb30126]. This decline was also seen across different customer states, with Paran\u00e1 and Minas Gerais contributing the largest negative changes, each reducing revenue by over 4526.71 BRL [q:b7ec7909]. Sellers from S\u00e3o Paulo and Rio de Janeiro also significantly impacted the revenue drop, with SP sellers contributing the largest negative change of -3987.22 BRL [q:563a5d90].",
+  "citation": {
+   "passed": true,
+   "total_numbers": 5,
+   "unsupported_numbers": 0
+  }
+ }
+}

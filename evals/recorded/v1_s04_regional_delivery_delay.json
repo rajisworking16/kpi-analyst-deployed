@@ -1,0 +1,63 @@
+{
+ "id": "v1_s04_regional_delivery_delay",
+ "question": "Why did late deliveries rise?",
+ "month": "2018-05",
+ "source": "ollama",
+ "model": "qwen2.5:7b",
+ "db": "fixture",
+ "fixture_seed": 42,
+ "scenario_injected": true,
+ "recorded_at": "2026-12-14T03:39:54+00:00",
+ "git_sha": "f059c0d5506d876af2a148840d1c40cca87fd5c6",
+ "planner_raw": "{\"action\": \"call\", \"calls\": [{\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"late_rate\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"category\"}}, {\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"late_rate\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"customer_state\"}}, {\"tool\": \"breakdown_change\", \"args\": {\"metric\": \"late_rate\", \"month_a\": \"2018-04\", \"month_b\": \"2018-05\", \"dimension\": \"seller_state\"}}]}",
+ "writer_raw": [
+  "{\"sentences\": [{\"text\": \"The late delivery rate increased by 38.89%, driven primarily by the 'RS' customer state, which saw a 42.86% contribution to the overall change, followed by 'PR' and 'RJ'.\", \"cite\": [\"672294b5\"]}, {\"text\": \"The 'SP' seller state had the largest impact, contributing 69.25% to the overall change, with 'PR' and 'RJ' also significantly affecting the late delivery rate.\", \"cite\": [\"14ab56fd\"]}]}",
+  "{\"sentences\": [{\"text\": \"The late delivery rate increased by 38.89%, driven primarily by the 'RS' customer state, which saw a 42.86% contribution to the overall change, followed by 'PR' and 'RJ' [q:672294b5]. The 'SP' seller state had the largest impact, contributing 69.25% to the overall change, with 'PR' and 'RJ' also significantly affecting the late delivery rate [q:14ab56fd].\", \"cite\": [\"672294b5\", \"14ab56fd\"]}]}"
+ ],
+ "expected": {
+  "refused": false,
+  "refusal_category": null,
+  "plan": {
+   "calls": [
+    {
+     "tool": "breakdown_change",
+     "args": {
+      "metric": "late_rate",
+      "month_a": "2018-04",
+      "month_b": "2018-05",
+      "dimension": "category"
+     }
+    },
+    {
+     "tool": "breakdown_change",
+     "args": {
+      "metric": "late_rate",
+      "month_a": "2018-04",
+      "month_b": "2018-05",
+      "dimension": "customer_state"
+     }
+    },
+    {
+     "tool": "breakdown_change",
+     "args": {
+      "metric": "late_rate",
+      "month_a": "2018-04",
+      "month_b": "2018-05",
+      "dimension": "seller_state"
+     }
+    }
+   ]
+  },
+  "query_ids": [
+   "5449b013",
+   "672294b5",
+   "14ab56fd"
+  ],
+  "draft": "The late delivery rate increased by 38.89%, driven primarily by the 'RS' customer state, which saw a 42.86% contribution to the overall change, followed by 'PR' and 'RJ' [q:672294b5]. The 'SP' seller state had the largest impact, contributing 69.25% to the overall change, with 'PR' and 'RJ' also significantly affecting the late delivery rate [q:14ab56fd] [q:672294b5] [q:14ab56fd].",
+  "citation": {
+   "passed": false,
+   "total_numbers": 3,
+   "unsupported_numbers": 1
+  }
+ }
+}

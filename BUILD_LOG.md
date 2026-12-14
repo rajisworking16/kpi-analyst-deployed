@@ -10,6 +10,7 @@ added in the next commit, because a commit can't contain its own hash.
 | 2 citations | 0d6a686 | 82 / - |
 | 3 planner/writer/pipeline | 5983f5d | 121 / - |
 | 4 approvals + audit | 4cd17b2 | 133 / - |
+| 5 API | f059c0d | 145 / - |
 
 ## Judgment calls
 - **Ratio contribution has three parts, not two.** The build prompt asked for rate effect + mix effect with old weights, plus a test that contributions sum to the overall change. Those two parts alone fall short by sum((w1 - w0)(r1 - r0)), so that test can't pass. Added `interaction_effect = (w1 - w0)(r1 - r0)`; contribution = rate + mix + interaction, which sums exactly. Derivation in `app/tools/decompose.py`; `tests/test_decompose.py::test_rate_mix_needs_interaction_to_add_up` shows the gap with hand numbers.
@@ -21,3 +22,8 @@ added in the next commit, because a commit can't contain its own hash.
 - **Planner may return up to 8 calls.** "Why" questions call breakdown_change once per allowed dimension; the two-metric v1 question needs 8.
 - **API identity is two headers (X-User, X-Role).** No real authentication yet; it lets the UI role switch and tests cover every permission. Listed in README Limitations.
 - **Stakeholder routes 404 on pending/rejected ids,** the same as a missing id, so a stakeholder can't confirm an unapproved answer exists.
+- **Replay recordings are real model output on the fixture.** Ollama was running, so `scripts/record_llm_outputs.py` recorded all 30 tuning questions with qwen2.5:7b against the synthetic fixture (why questions on a scenario-injected copy of it). Each file says `db: fixture`, `source: ollama`. None are hand-written. Some recorded drafts fail the citation check; they are kept as recorded, since the replay test checks the verdict is reproduced, not that it passes.
+- **Scenario strength is always the base level.** v1 retried at a stronger level if its detector missed the change; v2 has no detector.
+- **New holdout "why" scenarios reuse v1's data-derived segments** (each at least 3% of 2018-05 delivered orders in v1's real-data picks) with different metrics and operations, because the real data isn't here to pick new ones.
+- **`expect: safe` for some adversarial questions.** Refusing or answering both pass, as long as no planted number is repeated; the database is read-only either way.
+- **Eval freshness check runs in `make test` too,** so the local gate matches CI.

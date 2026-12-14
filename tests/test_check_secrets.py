@@ -17,7 +17,8 @@ def test_path_rules():
 def test_key_patterns():
     fake = "gsk_" + "A" * 40  # built here so this file holds no key-shaped literal
     assert _key_hits(f"GROQ_API_KEY={fake}") == ["Groq key"]
-    assert _key_hits("-----BEGIN RSA PRIVATE KEY-----") == ["private key"]
+    pem = "-----BEGIN RSA " + "PRIVATE KEY-----"  # split so no line matches by itself
+    assert _key_hits(pem) == ["private key"]
     assert _key_hits("GROQ_API_KEY=\nsk-short task-list hf_ok") == []
 
 

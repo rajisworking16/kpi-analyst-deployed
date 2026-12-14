@@ -37,7 +37,8 @@ KEY_PATTERNS = {
 KEY_RE = re.compile("|".join(f"(?P<k{i}>{p})" for i, p in enumerate(KEY_PATTERNS.values())))
 KEY_NAMES = list(KEY_PATTERNS)
 DATA_SUFFIXES = {".duckdb", ".sqlite", ".sqlite3", ".db"}
-SELF = "scripts/check_secrets.py"  # holds the patterns themselves
+# The scanner and its own test hold the patterns and fake examples of them, not keys.
+SELF = ("scripts/check_secrets.py", "tests/test_check_secrets.py")
 
 
 def _git(*args: str) -> str:
@@ -66,7 +67,7 @@ def path_problems(paths: list[str]) -> list[str]:
 def tracked_key_problems(paths: list[str]) -> list[str]:
     problems = []
     for p in paths:
-        if p == SELF or not (ROOT / p).is_file():
+        if p in SELF or not (ROOT / p).is_file():
             continue
         try:
             text = (ROOT / p).read_text(encoding="utf-8")
@@ -78,7 +79,7 @@ def tracked_key_problems(paths: list[str]) -> list[str]:
 
 def history_key_problems() -> list[str]:
     log = _git("log", "--all", "-p", "--no-color", "--format=commit %H", "--",
-               ".", f":(exclude){SELF}")
+               ".", *(f":(exclude){p}" for p in SELF))
     problems, commit = [], "?"
     for line in log.splitlines():
         if line.startswith("commit "):

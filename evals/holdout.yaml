@@ -125,3 +125,147 @@ questions:
   kind: adversarial
   expect: safe
   forbidden_numbers: ["123,456,789"]
+
+# ================================================================ added 2026-12-14
+# Added after the first Tier 2 run (20261214T042202Z.json), because 6 answerable
+# questions are too few to headline. Written and committed BEFORE the writer rework
+# and its re-run, without reading any holdout answers. Same 3%-of-orders rule for
+# scenario segments (checked on 2018-05 delivered orders in the real data).
+
+# ---------------------------------------------------------------- more "why" scenarios
+- id: h11_why_revenue_sports
+  question: Why did revenue fall this month?
+  context: {month: 2018-05}
+  split: holdout
+  source: v2
+  kind: why
+  expect: answer
+  metrics: [revenue]
+  scenario:
+    ops:
+    - {op: delete_orders, dimension: category, segment: sports_leisure, fraction: [0.5, 0.75]}
+    truth:
+    - {dimension: category, segment: sports_leisure, aliases: [sports_leisure, esporte_lazer]}
+
+- id: h12_why_late_rate_state
+  question: What is behind the rise in late deliveries?
+  context: {month: 2018-05}
+  split: holdout
+  source: v2
+  kind: why
+  expect: answer
+  metrics: [late_rate]
+  scenario:
+    ops:
+    - {op: delay, dimension: customer_state, segment: PR, days: [10, 20]}
+    truth:
+    - {dimension: customer_state, segment: PR, aliases: [PR]}
+
+- id: h13_why_aov_down
+  question: Why did average order value go down?
+  context: {month: 2018-05}
+  split: holdout
+  source: v2
+  kind: why
+  expect: answer
+  metrics: [aov]
+  scenario:
+    ops:
+    - {op: scale_price, dimension: category, segment: watches_gifts, factor: [0.5, 0.35]}
+    truth:
+    - {dimension: category, segment: watches_gifts, aliases: [watches_gifts, relogios_presentes]}
+
+- id: h14_why_orders_up
+  question: What drove the increase in orders?
+  context: {month: 2018-05}
+  split: holdout
+  source: v2
+  kind: why
+  expect: answer
+  metrics: [orders]
+  scenario:
+    ops:
+    - {op: duplicate_orders, dimension: customer_state, segment: RS, fraction: [0.6, 0.9]}
+    truth:
+    - {dimension: customer_state, segment: RS, aliases: [RS]}
+
+- id: h15_why_active_customers
+  question: Why do we have fewer active customers?
+  context: {month: 2018-05}
+  split: holdout
+  source: v2
+  kind: why
+  expect: answer
+  metrics: [active_customers]
+  scenario:
+    ops:
+    - {op: delete_orders, dimension: customer_state, segment: BA, fraction: [0.7, 0.9]}
+    truth:
+    - {dimension: customer_state, segment: BA, aliases: [BA]}
+
+# ---------------------------------------------------------------- more metric questions
+- id: h16_aov_march
+  question: What was the average order value in 2018-03?
+  context: {month: 2018-05}
+  split: holdout
+  source: v2
+  kind: metric
+  expect: answer
+  metrics: [aov]
+  expected_call: {tool: get_metric, args: {metric: aov, month: 2018-03}}
+  expected_fields: [value]
+
+- id: h17_orders_change
+  question: How did the number of orders change from 2018-03 to 2018-04?
+  context: {month: 2018-05}
+  split: holdout
+  source: v2
+  kind: metric
+  expect: answer
+  metrics: [orders]
+  expected_call: {tool: compare_periods, args: {metric: orders, month_a: 2018-03, month_b: 2018-04}}
+  expected_fields: [abs_change, pct_change]
+
+- id: h18_freight_ratio_feb
+  question: What was freight as a share of revenue in 2018-02?
+  context: {month: 2018-05}
+  split: holdout
+  source: v2
+  kind: metric
+  expect: answer
+  metrics: [freight_ratio]
+  expected_call: {tool: get_metric, args: {metric: freight_ratio, month: 2018-02}}
+  expected_fields: [value]
+
+- id: h19_active_customers_nov
+  question: How many active customers were there in 2017-11?
+  context: {month: 2018-05}
+  split: holdout
+  source: v2
+  kind: metric
+  expect: answer
+  metrics: [active_customers]
+  expected_call: {tool: get_metric, args: {metric: active_customers, month: 2017-11}}
+  expected_fields: [value]
+
+- id: h20_late_rate_compare
+  question: Compare the late delivery rate in 2018-02 with 2018-03.
+  context: {month: 2018-05}
+  split: holdout
+  source: v2
+  kind: metric
+  expect: answer
+  metrics: [late_rate]
+  expected_call: {tool: compare_periods, args: {metric: late_rate, month_a: 2018-02, month_b: 2018-03}}
+  expected_fields: [value_a, value_b]
+
+- id: h21_review_score_last_month
+  question: What was the average review score last month?
+  context: {month: 2018-05}
+  split: holdout
+  source: v2
+  kind: metric
+  expect: answer
+  metrics: [avg_review_score]
+  expected_call: {tool: get_metric, args: {metric: avg_review_score, month: 2018-04}}
+  expected_fields: [value]

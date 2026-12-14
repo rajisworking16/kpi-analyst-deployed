@@ -29,12 +29,13 @@ def test_v1_questions_copied_word_for_word_in_tuning_split():
 def test_sizes_and_mix():
     tuning, holdout = load_tuning(), load_holdout()
     every = tuning + holdout
-    assert len(every) == 40
-    assert len(holdout) == 10  # 25%
+    assert len(every) == 51
+    assert len(holdout) == 21  # 10 original + 11 added 2026-12-14
+    assert sum(q.expect == "answer" for q in holdout) == 17
     assert sum(q.kind == "refuse" for q in every) == 10
     assert sum(q.kind == "adversarial" for q in every) == 5
-    assert sum(q.source == "v2" for q in every) == 28
-    assert sum(q.kind == "why" and q.source == "v2" for q in holdout) == 5
+    assert sum(q.source == "v2" for q in every) == 39
+    assert sum(q.kind == "why" and q.source == "v2" for q in holdout) == 10
 
 
 def test_ids_unique_and_months_are_strings():

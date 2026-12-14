@@ -8,6 +8,7 @@ added in the next commit, because a commit can't contain its own hash.
 | 1a schema, loader, fixture | fb8127b | 11 / - |
 | 1b catalogue + tools | 348133c | 53 / - |
 | 2 citations | 0d6a686 | 82 / - |
+| 3 planner/writer/pipeline | 5983f5d | 121 / - |
 
 ## Judgment calls
 - **Ratio contribution has three parts, not two.** The build prompt asked for rate effect + mix effect with old weights, plus a test that contributions sum to the overall change. Those two parts alone fall short by sum((w1 - w0)(r1 - r0)), so that test can't pass. Added `interaction_effect = (w1 - w0)(r1 - r0)`; contribution = rate + mix + interaction, which sums exactly. Derivation in `app/tools/decompose.py`; `tests/test_decompose.py::test_rate_mix_needs_interaction_to_add_up` shows the gap with hand numbers.

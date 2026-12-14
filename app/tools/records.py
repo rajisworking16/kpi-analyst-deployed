@@ -1,10 +1,11 @@
 """Shared types for every tool: the context it runs in, its output record, its error.
 
 A tool call returns a QueryRecord. The record keeps the exact SQL that ran, the bound
-parameters, and the result values. The writer cites records by `query_id` ([q:<id>]),
-and the citation checker (app/citations) matches every number in a draft against the
-cited record's `result`. So every number a tool computes, derived ones included
-(percent change, contribution, share), must be a named field in `result` (rule A).
+parameters, and the result values. The writer cites a record as [q:<query_id>], for
+example [q:3fa9c2d1], and the citation checker (app/citations) matches every number
+in a draft against the cited record's `result`. So every number a tool computes,
+derived ones included (percent change, contribution, share), must be a named field
+in `result` (rule A).
 """
 
 from __future__ import annotations
@@ -45,12 +46,12 @@ class QueryRecord(BaseModel):
 
 
 def make_query_id(tool: str, args: dict[str, Any]) -> str:
-    """Deterministic id from the tool name and its arguments, e.g. 'q_3fa9c2d1'.
+    """Deterministic id from the tool name and its arguments, e.g. '3fa9c2d1'.
 
     Same call, same id, so recorded eval outputs replay with stable citations.
     """
     payload = json.dumps({"tool": tool, "args": args}, sort_keys=True)
-    return "q_" + hashlib.sha256(payload.encode()).hexdigest()[:8]
+    return hashlib.sha256(payload.encode()).hexdigest()[:8]
 
 
 def rnd(x: float | None) -> float | None:

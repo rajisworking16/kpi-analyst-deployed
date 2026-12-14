@@ -58,7 +58,7 @@ def test_list_metrics_runs_no_sql(ctx):
 def test_get_metric_revenue_matches_raw_tables(ctx, fixture_con):
     rec = get_metric(ctx, "revenue", B)
     assert rec.result["value"] == pytest.approx(_revenue(fixture_con, B))
-    assert rec.query_id.startswith("q_") and rec.params == {"months": [B]}
+    assert len(rec.query_id) == 8 and rec.params == {"months": [B]}
 
 
 def test_get_metric_cancellation_rate_matches_raw_tables(ctx, fixture_con):

@@ -8,7 +8,8 @@
                                                    v
                          COULDNT_PHRASE (fixed text), failed=True
 
-The model only picks claims from a fixed menu (app/writer/claims.py); every sentence
+The model only picks claims from a fixed menu (app/writer/claims.py); code adds a
+default claim for any fetched metric the model left out; every sentence
 and number is written by app/writer/render.py from stored results. A failed writer is
 counted as a failure in the evals (evals/scoring.py), not passed off as an answer.
 """
@@ -21,7 +22,7 @@ from app.catalogue import Catalogue
 from app.llm.client import LLM
 from app.planner.schema import Refusal
 from app.tools.records import QueryRecord
-from app.writer.claims import WriterOutputError, parse_claims
+from app.writer.claims import WriterOutputError, cover_every_metric, parse_claims
 from app.writer.prompt import build_retry_prompt, build_writer_prompt
 from app.writer.render import render_claims
 
@@ -56,7 +57,7 @@ def write(llm: LLM, question: str, records: list[QueryRecord], retries: int = 1
         except WriterOutputError as e:
             result.errors.append(str(e))
             continue
-        result.draft = render_claims(claims, by_id)
+        result.draft = render_claims(cover_every_metric(claims, records), by_id)
         return result
     result.draft, result.failed = COULDNT_PHRASE, True
     return result

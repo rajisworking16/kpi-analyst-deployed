@@ -26,6 +26,11 @@ one retry) when it is not JSON in this shape, when a type or id is unknown, when
 type doesn't fit its result (e.g. `list` on a result without segments), when n is out
 of range, or when a named segment is not in the result. More than MAX_CLAIMS claims
 are cut to MAX_CLAIMS, and exact repeats are dropped: neither can add a number.
+
+`cover_every_metric` runs after a valid parse: a metric the planner fetched but the
+model left out (e.g. the second metric of "why did revenue drop and late deliveries
+rise?") gets one default claim from its first result: change if it has one, else
+level, else the first 3 segments. Code adds it, so it can't fail or add a number.
 """
 
 from __future__ import annotations
@@ -120,4 +125,31 @@ def parse_claims(raw: str, records: dict[str, QueryRecord]) -> Claims:
     errors = [e for i, c in enumerate(claims.claims) for e in _claim_errors(i, c, records)]
     if errors:
         raise WriterOutputError("; ".join(errors))
+    return claims
+
+
+def _metric(record: QueryRecord) -> str | None:
+    return record.args.get("metric") or record.result.get("metric")
+
+
+def _default_claim(record: QueryRecord) -> Claim | None:
+    types = allowed_types(record)
+    for t in ("change", "level", "list"):
+        if t in types:
+            return Claim(type=t, q_id=record.query_id, n=3 if t == "list" else None)
+    return None
+
+
+def cover_every_metric(claims: Claims, records: list[QueryRecord]) -> Claims:
+    """Add one default claim for each fetched metric that no claim mentions."""
+    by_id = {r.query_id: r for r in records}
+    covered = {_metric(by_id[c.q_id]) for c in claims.claims if c.q_id in by_id}
+    for record in records:
+        metric = _metric(record)
+        if metric is None or metric in covered:
+            continue
+        claim = _default_claim(record)
+        if claim is not None:
+            claims.claims.append(claim)
+            covered.add(metric)
     return claims

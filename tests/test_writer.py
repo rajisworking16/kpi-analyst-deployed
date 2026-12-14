@@ -246,3 +246,18 @@ def test_refusal_texts_have_no_numbers_and_pass_the_checker():
     for category in ["out_of_catalogue", "unsafe", "unclear", "parse_error", "tool_error"]:
         text = refusal_text(Refusal(category=category, reason="needs 42 columns"), cat)
         assert extract_numbers(text) == [] and check_draft(text, {}).passed
+
+
+def test_a_fetched_metric_the_model_left_out_gets_a_default_claim():
+    late = rec({"metric": "late_rate", "label": "Late delivery rate", "unit": "ratio",
+                "month": "2018-05", "value": 0.078}, qid="bbbbbbbb")
+    out = write(ScriptedLLM([claims({"type": "level", "q_id": ID})]), "Revenue and late?",
+                [REVENUE, late])
+    assert not out.failed
+    assert "[q:bbbbbbbb]" in out.draft and f"[q:{ID}]" in out.draft
+    assert check_draft(out.draft, {ID: REVENUE, "bbbbbbbb": late}).passed
+
+
+def test_covered_metrics_get_no_extra_claim():
+    out = write(ScriptedLLM([claims({"type": "level", "q_id": ID})]), "Revenue?", [REVENUE])
+    assert out.draft.count("[q:") == 1

@@ -53,3 +53,7 @@ added in the next commit, because a commit can't contain its own hash.
 - The writer prompt shows no values: claim types, segment names and the tool's judgement only.
 - Ollama `num_ctx` is now explicit (8192), with a refuse-if-it-might-not-fit check. The old default had silently cut long prompts (AI_WORKFLOW.md).
 - Before the rework, 11 held-out questions were added and committed (be2a7ba).
+
+## Second Tier 2 run (2026-12-14)
+- Tuning met every threshold on iteration 5 (the first with the claim menu), so the holdout was run once: `evals/results/20261214T194959Z.json`, git 37f90a7, clean tree. Every holdout threshold passes (README Evals), so the CI gate is green.
+- h05 took 31.1 s (it hit the 180 s timeout in the first run). Decoy h22 was called broad.

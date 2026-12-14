@@ -9,6 +9,7 @@ added in the next commit, because a commit can't contain its own hash.
 | 1b catalogue + tools | 348133c | 53 / - |
 | 2 citations | 0d6a686 | 82 / - |
 | 3 planner/writer/pipeline | 5983f5d | 121 / - |
+| 4 approvals + audit | 4cd17b2 | 133 / - |
 
 ## Judgment calls
 - **Ratio contribution has three parts, not two.** The build prompt asked for rate effect + mix effect with old weights, plus a test that contributions sum to the overall change. Those two parts alone fall short by sum((w1 - w0)(r1 - r0)), so that test can't pass. Added `interaction_effect = (w1 - w0)(r1 - r0)`; contribution = rate + mix + interaction, which sums exactly. Derivation in `app/tools/decompose.py`; `tests/test_decompose.py::test_rate_mix_needs_interaction_to_add_up` shows the gap with hand numbers.
@@ -18,3 +19,5 @@ added in the next commit, because a commit can't contain its own hash.
 - **Writer answers in JSON sentences.** CLAUDE.md says the writer drafts with `[q:<id>]` markers. qwen2.5:7b would not keep markers inside sentences, so the model returns `{"sentences": [{"text", "cite"}]}` and `app/writer/render.py` writes the markers. The stored draft still has `[q:<id>]` markers, and the checker is unchanged.
 - **Refusal text is fixed per category.** The model's free-text reason is stored on the answer for reviewers but not shown, because it could contain uncited numbers.
 - **Planner may return up to 8 calls.** "Why" questions call breakdown_change once per allowed dimension; the two-metric v1 question needs 8.
+- **API identity is two headers (X-User, X-Role).** No real authentication yet; it lets the UI role switch and tests cover every permission. Listed in README Limitations.
+- **Stakeholder routes 404 on pending/rejected ids,** the same as a missing id, so a stakeholder can't confirm an unapproved answer exists.

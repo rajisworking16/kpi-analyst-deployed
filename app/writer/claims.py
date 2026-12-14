@@ -29,8 +29,10 @@ are cut to MAX_CLAIMS, and exact repeats are dropped: neither can add a number.
 
 `cover_every_metric` runs after a valid parse: a metric the planner fetched but the
 model left out (e.g. the second metric of "why did revenue drop and late deliveries
-rise?") gets one default claim from its first result: change if it has one, else
-level, else the first 3 segments. Code adds it, so it can't fail or add a number.
+rise?") gets default claims from its first result in `order_key` order (concentrated
+breakdowns first, the same order the writer prompt uses): change and breakdown (n 3)
+for a breakdown, change for a comparison, level, or else the first 3 segments. Code
+adds them, so they can't fail or add a number.
 """
 
 from __future__ import annotations
@@ -132,24 +134,35 @@ def _metric(record: QueryRecord) -> str | None:
     return record.args.get("metric") or record.result.get("metric")
 
 
-def _default_claim(record: QueryRecord) -> Claim | None:
+def order_key(record: QueryRecord) -> tuple[int, float]:
+    """Concentrated breakdowns first, by concentration_pp; then everything else."""
+    res = record.result
+    if record.tool != "breakdown_change":
+        return (1, 0.0)
+    return (0 if res.get("concentrated") else 1, -(res.get("concentration_pp") or 0.0))
+
+
+def _default_claims(record: QueryRecord) -> list[Claim]:
     types = allowed_types(record)
+    if "breakdown" in types:
+        return [Claim(type=t, q_id=record.query_id, n=3 if t == "breakdown" else None)
+                for t in ("change", "breakdown") if t in types]
     for t in ("change", "level", "list"):
         if t in types:
-            return Claim(type=t, q_id=record.query_id, n=3 if t == "list" else None)
-    return None
+            return [Claim(type=t, q_id=record.query_id, n=3 if t == "list" else None)]
+    return []
 
 
 def cover_every_metric(claims: Claims, records: list[QueryRecord]) -> Claims:
-    """Add one default claim for each fetched metric that no claim mentions."""
+    """Add default claims for each fetched metric that no claim mentions."""
     by_id = {r.query_id: r for r in records}
     covered = {_metric(by_id[c.q_id]) for c in claims.claims if c.q_id in by_id}
-    for record in records:
+    for record in sorted(records, key=order_key):  # stable for ties
         metric = _metric(record)
         if metric is None or metric in covered:
             continue
-        claim = _default_claim(record)
-        if claim is not None:
-            claims.claims.append(claim)
+        defaults = _default_claims(record)
+        if defaults:
+            claims.claims.extend(defaults)
             covered.add(metric)
     return claims

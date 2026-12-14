@@ -11,7 +11,7 @@ ordering uses only tool fields; the writer computes nothing.
 from __future__ import annotations
 
 from app.tools.records import QueryRecord
-from app.writer.claims import allowed_types
+from app.writer.claims import allowed_types, order_key
 
 MAX_SEGMENT_NAMES = 30
 
@@ -74,15 +74,8 @@ def _lines(record: QueryRecord) -> list[str]:
     return ["  " + line for line in lines]
 
 
-def _order_key(record: QueryRecord) -> tuple[int, float]:
-    res = record.result
-    if record.tool != "breakdown_change":
-        return (1, 0.0)
-    return (0 if res.get("concentrated") else 1, -(res.get("concentration_pp") or 0.0))
-
-
 def format_records(records: list[QueryRecord]) -> str:
-    ordered = sorted(records, key=_order_key)  # stable for ties
+    ordered = sorted(records, key=order_key)  # stable for ties
     return "\n\n".join(f"id {r.query_id} ({r.tool})\n" + "\n".join(_lines(r))
                        for r in ordered)
 

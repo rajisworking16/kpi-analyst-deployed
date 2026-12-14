@@ -261,3 +261,14 @@ def test_a_fetched_metric_the_model_left_out_gets_a_default_claim():
 def test_covered_metrics_get_no_extra_claim():
     out = write(ScriptedLLM([claims({"type": "level", "q_id": ID})]), "Revenue?", [REVENUE])
     assert out.draft.count("[q:") == 1
+
+
+def test_left_out_metric_with_breakdowns_gets_change_and_its_most_concentrated_breakdown():
+    broad = rec({**_bd(False).result, "metric": "late_rate"}, tool="breakdown_change",
+                qid="aaaaaaaa")
+    sharp = rec({**_bd(True).result, "metric": "late_rate", "concentration_pp": 40.0},
+                tool="breakdown_change", qid="cccccccc")
+    out = write(ScriptedLLM([claims({"type": "level", "q_id": ID})]), "Revenue and late?",
+                [REVENUE, broad, sharp])
+    assert "[q:cccccccc]" in out.draft and "[q:aaaaaaaa]" not in out.draft
+    assert check_draft(out.draft, {ID: REVENUE, "aaaaaaaa": broad, "cccccccc": sharp}).passed

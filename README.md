@@ -31,10 +31,17 @@ is cited to a stored query, like `Revenue in 2018-05 was R$ <value> [q:3fa9c2d1]
   Answers say which segments moved most.
 - **Humans approve before stakeholders see anything.** Drafts wait in a review queue. An
   answer that failed the citation check can only be rejected, and a reviewer can't approve
-  their own question. Every action is written to an audit log.
-- **Three ways in:** a FastAPI backend, a React + TypeScript UI (Ask, Review queue,
-  Approved answers, with a role switch), and an MCP server over the same tools with
-  per-role permissions.
+  their own question. Every action is written to an audit log. A stakeholder can ask a
+  question, but sees only its status until a reviewer approves the answer. A refusal is
+  shown at once: it is fixed wording with no numbers and no data.
+- **Read-only.** Nothing writes back to the business data or acts outside the app. The
+  DuckDB database is opened read-only, the tools only run catalogue SELECT templates, and
+  there is no email, export or other outward action. The only writes are the app's own
+  approval records and audit log (a local SQLite file). If a write-back or outward action
+  is ever added, it must go through the same human approval.
+- **Three ways in:** a FastAPI backend, a React + TypeScript UI (Ask, My questions,
+  Review queue, Approved answers, with a role switch), and an MCP server over the same
+  tools with per-role permissions.
 
 ## Why it's built this way
 - **The model chooses; code computes.** A 7B local model is good at mapping a question to
@@ -91,8 +98,42 @@ ollama pull qwen2.5:7b         # and keep `ollama serve` running
 make dev                       # API on :8000, web on :5173
 make mcp                       # MCP server on stdio (MCP_ROLE=analyst|reviewer|stakeholder)
 ```
-In the UI, pick a role with the switch. Analysts ask, reviewers approve or reject, and
-stakeholders see approved answers only.
+In the UI (http://localhost:5173, which proxies `/api` to the API on :8000), pick a
+role with the switch:
+- **Analyst:** asks questions and sees the draft, its citation check and its sources.
+- **Reviewer:** approves or rejects drafts in the review queue (not their own).
+- **Stakeholder:** asks under "My questions". A refused question shows the refusal at
+  once. Any other answer appears, with its `[q:<id>]` citations and the queries behind
+  them, only after a reviewer approves it.
+
+To build the UI for production instead: `cd web && npm run build` (output in
+`web/dist/`; serve it from any static host that forwards `/api` to the API).
+
+### Connect an MCP client
+The MCP server (`app/mcp_server/server.py`) speaks stdio and exposes the same typed
+tools: `list_metrics`, `get_metric`, `compare_periods`, `breakdown_change`, and
+`list_approved_answers`. The role comes from `MCP_ROLE` (`analyst`, `reviewer` or
+`stakeholder`; stakeholders get `list_metrics` and `list_approved_answers` only). Every call is checked
+against the role and written to the audit log.
+
+For a client that launches servers from a JSON config (Claude Desktop, many IDEs), add:
+```json
+{
+  "mcpServers": {
+    "kpi-analyst": {
+      "command": "/absolute/path/to/kpi-analyst-deployed/.venv/bin/python",
+      "args": ["-m", "app.mcp_server.server"],
+      "cwd": "/absolute/path/to/kpi-analyst-deployed",
+      "env": {"MCP_ROLE": "analyst", "MCP_USER": "your-name"}
+    }
+  }
+}
+```
+To check the server without a client:
+```bash
+.venv/bin/python -m scripts.mcp_smoke    # starts it on stdio, lists tools, calls get_metric
+```
+`tests/test_mcp_stdio.py` runs the same check against the fixture database in CI.
 
 ## Evals
 Status: **latest Tier 2 run committed in

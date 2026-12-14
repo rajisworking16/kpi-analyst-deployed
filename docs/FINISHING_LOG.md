@@ -130,3 +130,23 @@ a measured failure.
 
 Holdout top-3 was already 1.0 before this phase (`20261214T212239Z.json`), so the
 phase shows no regression, not an improvement.
+
+## Phase 3: locked spec
+
+| Item | Existed / built now | Code | Test or check |
+|---|---|---|---|
+| Typed tools only | existed | `app/tools/`, `catalogue/metrics.yaml`, `app/planner/schema.py` | `tests/test_tools.py`, `tests/test_catalogue.py`, `tests/test_planner.py` |
+| Every number cited (pipeline) | existed | `app/writer/render.py`, `app/citations/`, `app/citations/verify.py` | `tests/test_writer.py::test_every_claim_type_on_real_results_passes_the_checker`, `tests/test_verify.py` |
+| Every number cited (API payloads the UI renders) | built now | `app/api/routes.py` | `tests/test_api.py::test_every_number_in_api_answers_traces_to_its_cited_sources` |
+| Every number cited (UI shows markers and sources) | existed; stakeholder view built now | `web/src/components/AnswerText.tsx`, `Sources.tsx`, `web/src/screens/MyQuestions.tsx` | `web/src/screens/Review.test.tsx`, `web/src/screens/MyQuestions.test.tsx` |
+| Refusals | existed; stakeholder path built now | `app/writer/writer.py::refusal_text` | `tests/test_planner.py`, `tests/test_api.py::test_stakeholder_sees_a_refusal_at_once_and_it_has_no_numbers`, adversarial and out-of-catalogue eval questions |
+| Human approval | existed | `app/approvals/` | `tests/test_approvals.py`, `tests/test_api.py` |
+| Read-only, stated | built now (statement; no write path existed to remove) | README "Read-only"; `app/db/connect.py::connect_read_only` | the only writes are approvals and audit rows |
+| Eval harness as CI gate | existed, verified wired | `.github/workflows/ci.yml` (last step `scripts.check_freshness`; replay inside pytest) | `tests/test_freshness.py`, `tests/test_replay.py` |
+| MCP server, README connection section, scripted check | server existed; README section, `scripts/mcp_smoke.py` and stdio test built now | `app/mcp_server/`, `scripts/mcp_smoke.py` | `tests/test_mcp.py`, `tests/test_mcp_stdio.py` |
+| Stakeholder UI: ask, see answer with citations, see refusals | built now (asking; approval kept in front of answers) | `app/api/routes.py` (`/api/ask` for every role, `/api/my/questions`), `web/src/screens/MyQuestions.tsx` | `tests/test_api.py` (3 stakeholder tests), `web/src/screens/MyQuestions.test.tsx`; `npm run build` passes |
+| Documented way to run UI against backend | updated now | README Quickstart (`make dev`, Vite proxies `/api` to :8000) | Phase 4 clean-clone check |
+| FIELD_NOTES.md (v2 hardening notes) | built now | `FIELD_NOTES.md` | notes only, nothing claimed as built |
+
+Checks at the end of Phase 3: `make test` (307 pytest, ruff clean, 9 Vitest, tsc,
+freshness passes on `20261214T215907Z.json`); `npm run build` passes.

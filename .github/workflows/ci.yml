@@ -12,11 +12,11 @@ jobs:
   tier1:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # rule C: the freshness check reads git commit times
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
           cache: pip
@@ -34,7 +34,7 @@ jobs:
       - name: Eval freshness and thresholds (rule C)
         run: python -m scripts.check_freshness
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: hashFiles('web/package.json') != ''
         with:
           node-version: "22"

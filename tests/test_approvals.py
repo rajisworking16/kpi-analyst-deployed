@@ -98,3 +98,15 @@ def test_unknown_answer_raises_key_error(store):
 def test_standalone_audit_row(store):
     store.audit("bot", "analyst", "mcp_call", {"tool": "get_metric"})
     assert store.audit_rows()[-1]["detail"] == {"tool": "get_metric"}
+
+
+def test_refusal_reason_is_kept_in_audit_for_reviewers(store):
+    refused = {**payload(), "draft": "I can't answer that from the approved metric catalogue.",
+               "refusal": {"category": "out_of_catalogue", "reason": "needs cost data"},
+               "tool_errors": []}
+    aid = store.submit(refused, "ana", Role.ANALYST)
+    detail = store.audit_rows(aid)[0]["detail"]
+    assert detail["refused"] is True
+    assert detail["refusal_category"] == "out_of_catalogue"
+    assert detail["refusal_reason"] == "needs cost data"
+    assert "cost data" not in store.get(aid)["payload"]["draft"]  # not in the shown text

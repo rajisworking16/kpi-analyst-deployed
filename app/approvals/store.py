@@ -83,8 +83,19 @@ class ApprovalStore:
     # --- writes -------------------------------------------------------------------
 
     def submit(self, payload: dict[str, Any], asked_by: str, role: Role) -> int:
-        """Store a pipeline answer as pending. Returns its id."""
+        """Store a pipeline answer as pending. Returns its id.
+
+        For a refusal, the audit row keeps the model's own category and reason (and any
+        tool errors). Stakeholders only ever see the fixed refusal text; reviewers can
+        read why the model refused in the audit log.
+        """
         passed = bool(payload["citation"]["passed"])
+        refusal = payload.get("refusal")
+        detail: dict[str, Any] = {"citation_passed": passed, "refused": refusal is not None}
+        if refusal is not None:
+            detail["refusal_category"] = refusal.get("category")
+            detail["refusal_reason"] = refusal.get("reason")
+            detail["tool_errors"] = payload.get("tool_errors", [])
         with self._tx() as con:
             cur = con.execute(
                 "INSERT INTO answers (question, asked_by, status, payload, citation_passed, "
@@ -93,8 +104,7 @@ class ApprovalStore:
                  int(passed), _now()),
             )
             answer_id = cur.lastrowid
-            self._audit(con, asked_by, role, "submit", answer_id,
-                        {"citation_passed": passed, "refused": payload.get("refusal") is not None})
+            self._audit(con, asked_by, role, "submit", answer_id, detail)
         return answer_id
 
     def decide(self, answer_id: int, action: str, actor: str, role: Role,

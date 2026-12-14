@@ -32,3 +32,8 @@ added in the next commit, because a commit can't contain its own hash.
 - **Eval freshness check runs in `make test` too,** so the local gate matches CI.
 - **MCP stakeholders get no raw metric tools.** Only `list_metrics` and `list_approved_answers`; otherwise MCP would bypass human review. Analysts and reviewers get all tools.
 - **MCP identity comes from MCP_USER / MCP_ROLE** at server start (stdio has no per-request auth).
+
+## Owner decisions after the build (2026-12-13)
+- Ratio contributions keep three exact parts (rate, mix, interaction).
+- Refusals show fixed text; the model's refusal category, reason and tool errors are kept in the `submit` audit row for reviewers.
+- GitHub actions bumped to checkout@v7, setup-python@v7, setup-node@v7 (Node 20 deprecation); inputs checked against each v7 action.yml.

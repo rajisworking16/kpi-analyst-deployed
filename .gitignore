@@ -1,0 +1,9 @@
+data/
+.env
+.venv/
+node_modules/
+__pycache__/
+dist/
+*.duckdb
+*.sqlite
+!tests/fixtures/*.duckdb

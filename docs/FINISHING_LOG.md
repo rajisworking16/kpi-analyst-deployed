@@ -45,3 +45,41 @@ earlier runs: `make test` ran on the same machine at the same time.
 | MCP server | exists, with in-process tests that list tools and call one; **missing**: README section on connecting a client, and a scripted check over the real stdio transport | `app/mcp_server/`, `tests/test_mcp.py` |
 | Stakeholder UI | UI exists and builds; **missing**: a stakeholder can't ask a question (`/api/ask` allows analyst and reviewer only; the stakeholder UI shows approved answers only) | `web/`, `app/api/routes.py` |
 | Hardening notes | **missing** (no FIELD_NOTES.md) | none |
+
+## Phase 1: grounding
+
+### Failure categories (latest report before the change: `20261214T211359Z.json`, holdout, 22 questions)
+| Category | Count |
+|---|---|
+| (a) number stated, but the cited result doesn't hold it | 0 |
+| (b) number stated with no citation | 0 |
+| (c) wrong KPI selected (`tool_match` false) | 0 |
+| (d) other (incorrect, or an error) | 0 |
+
+### Mechanism added (commit 23c2b1d)
+- Numbers already come only from tool results. The writer picks claims from a menu,
+  and `app/writer/render.py` writes every sentence from stored values with a
+  `[q:<id>]` marker (`tests/test_writer.py::test_every_claim_type_on_real_results_passes_the_checker`).
+- New post-generation verification, `app/citations/verify.py`:
+  - **Removal:** after the checker runs, every sentence with a number that doesn't
+    match its cited result, or with a citation of an unknown query, is removed from
+    the shown answer.
+  - **Flagging:** removed sentences are kept for reviewers and shown in the Review UI.
+  - **Nothing left:** if nothing verifiable remains, the answer says "I couldn't
+    verify any figure..." instead of stating a number.
+  - **Tests:** `tests/test_verify.py`, `web/src/screens/Review.test.tsx`.
+- Evals score the draft before removal (`draft_written`, `citation_written` in
+  `evals/scoring.py`), so verification can't improve the metrics.
+  `tests/test_verify.py::test_pipeline_removes_but_evals_still_count_the_slip`
+  checks this.
+- Unanswerable from sourced values:
+  - **No query result:** `tool_error` refusal text (`app/writer/writer.py::refusal_text`).
+  - **Writer gave up:** fixed `COULDNT_PHRASE` text.
+  - **All figures removed:** `NOTHING_VERIFIED`.
+
+### Exit check (`20261214T212239Z.json`, holdout, git 23c2b1d, clean tree)
+| Metric | Value | Threshold | Met |
+|---|---|---|---|
+| citation_coverage | 1.0 | min 0.95 | yes |
+| unsupported_number_rate | 0.0 | max 0.05 | yes |
+| sentences removed by verification | 0 | none | |

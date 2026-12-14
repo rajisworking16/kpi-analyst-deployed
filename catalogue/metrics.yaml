@@ -1,0 +1,290 @@
+# Metric catalogue: the ONLY place SQL lives (hard rule 2).
+#
+# Every template reads the `order_lines` view (app/db/views.sql) and returns exactly
+# these columns, one row per (period, segment):
+#
+#   period       'YYYY-MM' order month
+#   segment      the dimension value, or 'all' when no dimension is asked for
+#   numerator    for additive metrics, the value itself
+#   denominator  for ratio and share metrics, the base the numerator is divided by
+#                (NULL for additive metrics)
+#
+# Templates have two placeholders, filled by app/tools/query.py:
+#   {segment}  replaced with a SQL expression built from an allowlisted dimension column
+#              (see `dimensions` below), or with the literal 'all'. Never user text.
+#   $months    a bound parameter (a list of 'YYYY-MM' strings). Never pasted into SQL.
+#
+# Metric kinds:
+#   additive  value = numerator. Segment contribution to a change = the segment's own
+#             absolute change.
+#   ratio     value = numerator / denominator. Segment contribution uses the rate/mix
+#             decomposition written under `decompositions.ratio` below.
+#   share     value = segment's numerator / period total. Contribution = the change in
+#             the segment's share (shares in a period sum to 1, so changes sum to 0).
+#
+# Slice level (how a multi-item order is split across item-level dimensions such as
+# category, seller_id and seller_state):
+#   item   Item-level sums (revenue, freight). Each item counts once, in its own
+#          segment, so segments add up exactly to the total.
+#   order  Order-level counts and rates. An order counts once in EVERY segment it has an
+#          item in, so segments can add up to more than the total. breakdown_change then
+#          returns an `overlap_note` instead of claiming the segments add up.
+#
+# Definitions of metrics 1-8 match v1 (ai-kpi-analyst src/kpis.py), so the v1 comparison
+# measures the same thing.
+
+version: 1
+
+decompositions:
+  additive: >
+    contribution = segment value in month_b - segment value in month_a.
+    When segments partition the total, contributions sum to the overall change.
+  ratio: >
+    Let w = the segment's weight (its share of the overall denominator) and r = the
+    segment's rate; subscript 0 is month_a, 1 is month_b, and R0 is the overall rate in
+    month_a.
+    rate_effect = (r1 - r0) * w0;
+    mix_effect = (w1 - w0) * (r0 - R0);
+    interaction_effect = (w1 - w0) * (r1 - r0);
+    contribution = rate_effect + mix_effect + interaction_effect.
+    The interaction term is what makes the parts add up exactly: when segments partition
+    the denominator, contributions over all segments sum to R1 - R0. A segment present in
+    only one month has no rate in the other, so its whole contribution is mix effect:
+    w1 * (r1 - R0) if new, -w0 * (r0 - R0) if gone.
+    Segments are ranked by |contribution|. Contribution is arithmetic attribution, not
+    a cause.
+  share: >
+    contribution = segment share in month_b - segment share in month_a.
+
+dimensions:
+  category:
+    column: category
+    level: item
+    description: Product category (English name, else Portuguese, else 'unknown').
+  customer_state:
+    column: customer_state
+    level: order
+    description: Customer's Brazilian state (two-letter code).
+  seller_state:
+    column: seller_state
+    level: item
+    description: Seller's Brazilian state (two-letter code).
+  seller_id:
+    column: seller_id
+    level: item
+    description: Seller identifier.
+  payment_type:
+    column: payment_type
+    level: order
+    description: Payment type with the largest total value on the order.
+
+metrics:
+  revenue:
+    label: Revenue
+    description: Sum of item price for orders with status 'delivered'.
+    unit: BRL
+    kind: additive
+    slice_level: item
+    dimensions: [category, customer_state, seller_state, seller_id, payment_type]
+    sql: |
+      SELECT order_month AS period,
+             {segment} AS segment,
+             COALESCE(SUM(price) FILTER (WHERE order_status = 'delivered'), 0) AS numerator,
+             CAST(NULL AS DOUBLE) AS denominator
+      FROM order_lines
+      WHERE list_contains($months, order_month)
+      GROUP BY period, segment
+
+  orders:
+    label: Orders
+    description: Count of distinct delivered orders.
+    unit: count
+    kind: additive
+    slice_level: order
+    dimensions: [category, customer_state, seller_state, seller_id, payment_type]
+    sql: |
+      WITH per_order AS (
+          SELECT order_id, order_month AS period, {segment} AS segment,
+                 ANY_VALUE(order_status) AS order_status
+          FROM order_lines
+          WHERE list_contains($months, order_month)
+          GROUP BY order_id, period, segment
+      )
+      SELECT period, segment,
+             COUNT(*) FILTER (WHERE order_status = 'delivered') AS numerator,
+             CAST(NULL AS DOUBLE) AS denominator
+      FROM per_order
+      GROUP BY period, segment
+
+  aov:
+    label: Average order value
+    description: Revenue / delivered orders. In a segment, the segment's revenue over
+      the delivered orders with an item in that segment.
+    unit: BRL
+    kind: ratio
+    slice_level: order
+    dimensions: [category, customer_state, seller_state, seller_id, payment_type]
+    sql: |
+      WITH per_order AS (
+          SELECT order_id, order_month AS period, {segment} AS segment,
+                 ANY_VALUE(order_status) AS order_status,
+                 COALESCE(SUM(price), 0) AS revenue
+          FROM order_lines
+          WHERE list_contains($months, order_month)
+          GROUP BY order_id, period, segment
+      )
+      SELECT period, segment,
+             SUM(revenue) FILTER (WHERE order_status = 'delivered') AS numerator,
+             COUNT(*) FILTER (WHERE order_status = 'delivered') AS denominator
+      FROM per_order
+      GROUP BY period, segment
+
+  freight_ratio:
+    label: Freight ratio
+    description: Sum of freight value / revenue, delivered orders.
+    unit: ratio
+    kind: ratio
+    slice_level: item
+    dimensions: [category, customer_state, seller_state, seller_id, payment_type]
+    sql: |
+      SELECT order_month AS period,
+             {segment} AS segment,
+             SUM(freight_value) FILTER (WHERE order_status = 'delivered') AS numerator,
+             SUM(price) FILTER (WHERE order_status = 'delivered') AS denominator
+      FROM order_lines
+      WHERE list_contains($months, order_month)
+      GROUP BY period, segment
+
+  avg_delivery_days:
+    label: Average delivery days
+    description: Mean days from purchase to customer delivery, delivered orders with a
+      delivery date.
+    unit: days
+    kind: ratio
+    slice_level: order
+    dimensions: [category, customer_state, seller_state]
+    sql: |
+      WITH per_order AS (
+          SELECT order_id, order_month AS period, {segment} AS segment,
+                 ANY_VALUE(order_status) AS order_status,
+                 ANY_VALUE(delivery_days) AS delivery_days
+          FROM order_lines
+          WHERE list_contains($months, order_month)
+          GROUP BY order_id, period, segment
+      )
+      SELECT period, segment,
+             SUM(delivery_days) FILTER (
+                 WHERE order_status = 'delivered' AND delivery_days IS NOT NULL) AS numerator,
+             COUNT(*) FILTER (
+                 WHERE order_status = 'delivered' AND delivery_days IS NOT NULL) AS denominator
+      FROM per_order
+      GROUP BY period, segment
+
+  late_rate:
+    label: Late delivery rate
+    description: Share of delivered orders whose delivered date is after the estimated
+      delivery date.
+    unit: ratio
+    kind: ratio
+    slice_level: order
+    dimensions: [category, customer_state, seller_state]
+    sql: |
+      WITH per_order AS (
+          SELECT order_id, order_month AS period, {segment} AS segment,
+                 ANY_VALUE(order_status) AS order_status,
+                 ANY_VALUE(is_late) AS is_late
+          FROM order_lines
+          WHERE list_contains($months, order_month)
+          GROUP BY order_id, period, segment
+      )
+      SELECT period, segment,
+             SUM(is_late) FILTER (
+                 WHERE order_status = 'delivered' AND is_late IS NOT NULL) AS numerator,
+             COUNT(*) FILTER (
+                 WHERE order_status = 'delivered' AND is_late IS NOT NULL) AS denominator
+      FROM per_order
+      GROUP BY period, segment
+
+  avg_review_score:
+    label: Average review score
+    description: Mean review score per order (1-5), over orders with a review.
+    unit: score
+    kind: ratio
+    slice_level: order
+    dimensions: [category, customer_state, seller_state, payment_type]
+    sql: |
+      WITH per_order AS (
+          SELECT order_id, order_month AS period, {segment} AS segment,
+                 ANY_VALUE(review_score) AS review_score
+          FROM order_lines
+          WHERE list_contains($months, order_month)
+          GROUP BY order_id, period, segment
+      )
+      SELECT period, segment,
+             SUM(review_score) AS numerator,
+             COUNT(review_score) AS denominator
+      FROM per_order
+      GROUP BY period, segment
+
+  cancellation_rate:
+    label: Cancellation rate
+    description: Canceled orders / all orders placed.
+    unit: ratio
+    kind: ratio
+    slice_level: order
+    dimensions: [category, customer_state, payment_type]
+    sql: |
+      WITH per_order AS (
+          SELECT order_id, order_month AS period, {segment} AS segment,
+                 ANY_VALUE(order_status) AS order_status
+          FROM order_lines
+          WHERE list_contains($months, order_month)
+          GROUP BY order_id, period, segment
+      )
+      SELECT period, segment,
+             COUNT(*) FILTER (WHERE order_status = 'canceled') AS numerator,
+             COUNT(*) AS denominator
+      FROM per_order
+      GROUP BY period, segment
+
+  payment_mix_share:
+    label: Payment mix share
+    description: Each payment type's share of all orders placed. Orders with no payment
+      record are segment 'unknown'.
+    unit: ratio
+    kind: share
+    slice_level: order
+    dimensions: [payment_type]
+    requires_dimension: true
+    sql: |
+      WITH per_order AS (
+          SELECT order_id, order_month AS period, {segment} AS segment
+          FROM order_lines
+          WHERE list_contains($months, order_month)
+          GROUP BY order_id, period, segment
+      ),
+      counts AS (
+          SELECT period, segment, COUNT(*) AS n
+          FROM per_order
+          GROUP BY period, segment
+      )
+      SELECT period, segment,
+             n AS numerator,
+             SUM(n) OVER (PARTITION BY period) AS denominator
+      FROM counts
+
+  active_customers:
+    label: Active customers
+    description: Distinct customers (customer_unique_id) with at least one order placed.
+    unit: count
+    kind: additive
+    slice_level: order
+    dimensions: [customer_state]
+    sql: |
+      SELECT order_month AS period,
+             {segment} AS segment,
+             COUNT(DISTINCT customer_unique_id) AS numerator,
+             CAST(NULL AS DOUBLE) AS denominator
+      FROM order_lines
+      WHERE list_contains($months, order_month)
+      GROUP BY period, segment

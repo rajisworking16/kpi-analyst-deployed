@@ -14,7 +14,7 @@ This repo was built with AI coding tools (Claude Code and Codex) and is being le
 ## Where AI was wrong, and how it was caught
 | Date | Module | What was wrong | How it was caught (test / eval / review) | Fix |
 |---|---|---|---|---|
-| | | | | |
+| 2026-12-13 | tests/test_tools.py | Claude built test SQL with f-strings (a month expression pasted into the query text) and silenced the warning with `# noqa: S608` instead of avoiding it | `make test` (ruff S608, then F541/E501 after a half-done rewrite) | Wrote the expression literally in the SQL strings; values stay bound with `?`; no `noqa` needed |
 
 ## What I rebuilt by hand
 | Module | Date rebuilt | Can narrate? |

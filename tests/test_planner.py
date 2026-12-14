@@ -59,3 +59,16 @@ def test_prompt_lists_every_metric_and_the_months():
         assert name in system
     assert "current month is 2018-05" in system and "previous month is 2018-04" in system
     assert user == 'Q: Why did \\"AOV\\" fall?'
+
+
+def test_prompt_renders_catalogue_synonyms_and_grain():
+    cat = load_catalogue()
+    system, _ = build_planner_prompt(cat, "q", "2017-11")
+    for name, m in cat.metrics.items():
+        for term in m.also_called:
+            assert term in system, (name, term)
+    for name, d in cat.dimensions.items():
+        for term in d.also_called:
+            assert term in system, (name, term)
+    assert "grain: month" in system
+    assert "weekly, daily" in system

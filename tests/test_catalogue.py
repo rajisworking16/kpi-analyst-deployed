@@ -72,3 +72,30 @@ def test_every_template_runs_for_every_allowed_dimension(fixture_con):
             assert rows, (name, dimension)
             assert all(len(r) == 4 for r in rows), (name, dimension)
             assert {r[0] for r in rows} == {"2018-03"}
+
+
+def test_every_metric_has_business_synonyms_and_the_grain_is_month():
+    cat = load_catalogue()
+    assert cat.grain == "month"
+    assert all(m.also_called for m in cat.metrics.values())
+
+
+def test_rejects_a_synonym_that_names_two_metrics(raw_yaml):
+    bad = copy.deepcopy(raw_yaml)
+    bad["metrics"]["orders"]["also_called"] = ["sales"]  # already a revenue synonym
+    with pytest.raises(ValidationError, match="already names"):
+        Catalogue.model_validate(bad)
+
+
+def test_rejects_a_synonym_that_is_another_metrics_name(raw_yaml):
+    bad = copy.deepcopy(raw_yaml)
+    bad["metrics"]["revenue"]["also_called"] = ["Orders"]
+    with pytest.raises(ValidationError, match="already names"):
+        Catalogue.model_validate(bad)
+
+
+def test_rejects_an_unknown_grain(raw_yaml):
+    bad = copy.deepcopy(raw_yaml)
+    bad["grain"] = "week"
+    with pytest.raises(ValidationError):
+        Catalogue.model_validate(bad)

@@ -7,6 +7,8 @@ What is checked:
   * every metric names only dimensions that exist
   * every SQL template has the `{segment}` placeholder and the `$months` parameter,
     and no other `{...}` placeholder
+  * business synonyms (`also_called`) are unique: one term never names two metrics
+    or two dimensions, and never another metric's or dimension's name
 """
 
 from __future__ import annotations
@@ -31,6 +33,7 @@ class Dimension(BaseModel):
     column: str
     level: Literal["item", "order"]
     description: str
+    also_called: list[str] = Field(default_factory=list)  # business synonyms
 
     @model_validator(mode="after")
     def _column_allowed(self) -> Dimension:
@@ -44,6 +47,7 @@ class Metric(BaseModel):
 
     label: str
     description: str
+    also_called: list[str] = Field(default_factory=list)  # business synonyms
     unit: Literal["BRL", "count", "ratio", "days", "score"]
     kind: Literal["additive", "ratio", "share"]
     slice_level: Literal["item", "order"]
@@ -77,6 +81,7 @@ class Catalogue(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     version: int
+    grain: Literal["month"]  # the only time grain the data and tools support
     decompositions: dict[Literal["additive", "ratio", "share"], str]
     breakdown: BreakdownRules
     dimensions: dict[str, Dimension]
@@ -88,4 +93,17 @@ class Catalogue(BaseModel):
             unknown = set(metric.dimensions) - set(self.dimensions)
             if unknown:
                 raise ValueError(f"metric {name!r} names unknown dimensions {sorted(unknown)}")
+        return self
+
+    @model_validator(mode="after")
+    def _synonyms_unambiguous(self) -> Catalogue:
+        for kind, items in (("metric", self.metrics), ("dimension", self.dimensions)):
+            owner: dict[str, str] = {name.lower(): name for name in items}
+            for name, item in items.items():
+                for term in item.also_called:
+                    key = term.strip().lower()
+                    if key in owner and owner[key] != name:
+                        raise ValueError(f"{kind} synonym {term!r} of {name!r} already "
+                                         f"names {owner[key]!r}")
+                    owner[key] = name
         return self

@@ -35,6 +35,10 @@
 
 version: 1
 
+# The only time grain: every metric is a calendar-month figure. Weekly, daily or
+# custom-range questions are outside the catalogue and are refused.
+grain: month
+
 decompositions:
   additive: >
     contribution = segment value in month_b - segment value in month_a.
@@ -74,28 +78,34 @@ breakdown:
 dimensions:
   category:
     column: category
+    also_called: [product category, product line]
     level: item
     description: Product category (English name, else Portuguese, else 'unknown').
   customer_state:
     column: customer_state
+    also_called: [region, state, customer region]
     level: order
     description: Customer's Brazilian state (two-letter code).
   seller_state:
     column: seller_state
+    also_called: [seller region, seller location]
     level: item
     description: Seller's Brazilian state (two-letter code).
   seller_id:
     column: seller_id
+    also_called: [seller, merchant, vendor]
     level: item
     description: Seller identifier.
   payment_type:
     column: payment_type
+    also_called: [payment method, how customers paid]
     level: order
     description: Payment type with the largest total value on the order.
 
 metrics:
   revenue:
     label: Revenue
+    also_called: [sales, sales value, turnover, gross sales]
     description: Sum of item price for orders with status 'delivered'.
     unit: BRL
     kind: additive
@@ -112,6 +122,7 @@ metrics:
 
   orders:
     label: Orders
+    also_called: [order count, number of orders, order volume, purchases]
     description: Count of distinct delivered orders.
     unit: count
     kind: additive
@@ -133,6 +144,7 @@ metrics:
 
   aov:
     label: Average order value
+    also_called: [AOV, basket size, average basket, average ticket, average spend per order]
     description: Revenue / delivered orders. In a segment, the segment's revenue over
       the delivered orders with an item in that segment.
     unit: BRL
@@ -156,6 +168,7 @@ metrics:
 
   freight_ratio:
     label: Freight ratio
+    also_called: [shipping cost share, freight share of revenue, delivery cost ratio]
     description: Sum of freight value / revenue, delivered orders.
     unit: ratio
     kind: ratio
@@ -172,6 +185,7 @@ metrics:
 
   avg_delivery_days:
     label: Average delivery days
+    also_called: [delivery time, shipping time, time to deliver, delivery speed]
     description: Mean days from purchase to customer delivery, delivered orders with a
       delivery date.
     unit: days
@@ -197,6 +211,7 @@ metrics:
 
   late_rate:
     label: Late delivery rate
+    also_called: [late deliveries, delayed deliveries, share of late orders]
     description: Share of delivered orders whose delivered date is after the estimated
       delivery date.
     unit: ratio
@@ -222,6 +237,7 @@ metrics:
 
   avg_review_score:
     label: Average review score
+    also_called: [reviews, ratings, customer rating, review score, star rating]
     description: Mean review score per order (1-5), over orders with a review.
     unit: score
     kind: ratio
@@ -243,6 +259,7 @@ metrics:
 
   cancellation_rate:
     label: Cancellation rate
+    also_called: [cancellations, cancel rate, share of canceled orders]
     description: Canceled orders / all orders placed.
     unit: ratio
     kind: ratio
@@ -264,6 +281,7 @@ metrics:
 
   payment_mix_share:
     label: Payment mix share
+    also_called: [payment mix, payment split, share paid by each payment type]
     description: Each payment type's share of all orders placed. Orders with no payment
       record are segment 'unknown'.
     unit: ratio
@@ -290,6 +308,7 @@ metrics:
 
   active_customers:
     label: Active customers
+    also_called: [customers, buyers, unique customers, active buyers]
     description: Distinct customers (customer_unique_id) with at least one order placed.
     unit: count
     kind: additive

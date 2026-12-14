@@ -103,4 +103,14 @@ describe("Review queue", () => {
     render(<Review who={reviewer} />);
     expect(await screen.findByText("Nothing waiting for review.")).toBeTruthy();
   });
+
+  it("shows sentences that verification removed", async () => {
+    const item = pending(3, true);
+    item.payload.removed_sentences = ["Orders were 12,345 [q:3fa9c2d1]."];
+    mocked.reviewQueue.mockResolvedValue([item]);
+    render(<Review who={reviewer} />);
+    const card = await screen.findByRole("article", { name: "Draft 3" });
+    expect(within(card).getByText(/Removed by verification \(1\)/)).toBeTruthy();
+    expect(within(card).getByText("Orders were 12,345 [q:3fa9c2d1].")).toBeTruthy();
+  });
 });

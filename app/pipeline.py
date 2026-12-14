@@ -4,6 +4,8 @@
     Plan --tools (catalogue SQL only)--> QueryRecords
     QueryRecords --writer(LLM)--> claims --renderer--> draft with [q:<id>] markers
     draft --citation checker (deterministic)--> CitationReport
+    draft --verify (app/citations/verify.py)--> shown draft: sentences with an
+          unverified number or a bad citation are removed (kept for reviewers)
 
 The writer retries once if its output can't be rendered, then gives a fixed
 "couldn't phrase this" text (writer_failed=True). The renderer places every number
@@ -22,6 +24,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.citations import CitationReport, check_draft
+from app.citations.verify import verify_draft
 from app.llm.client import LLM
 from app.planner import Plan, Refusal, plan
 from app.tools import TOOLS, QueryRecord, ToolContext, ToolError
@@ -43,6 +46,11 @@ class Answer:
     model: str = ""
     writer_failed: bool = False
     writer_errors: list[str] = field(default_factory=list)
+    # The draft as written, before verification removed anything, and its verdict.
+    # Evals score this one, so verification can't hide a writer mistake.
+    draft_written: str = ""
+    citation_written: CitationReport | None = None
+    removed_sentences: list[str] = field(default_factory=list)
 
     @property
     def refused(self) -> bool:
@@ -56,6 +64,9 @@ class Answer:
             "tool_errors": self.tool_errors, "llm_raw": self.llm_raw,
             "timings": self.timings, "model": self.model,
             "writer_failed": self.writer_failed, "writer_errors": self.writer_errors,
+            "draft_written": self.draft_written or self.draft,
+            "citation_written": (self.citation_written or self.citation).to_dict(),
+            "removed_sentences": self.removed_sentences,
         }
 
 
@@ -108,9 +119,12 @@ def answer_question(
     raw["writer"] = written.raw
     timings["writer_s"] = written.latency_s
     report = check_draft(written.draft, by_id)
+    verified = verify_draft(written.draft, by_id, report)
 
     timings["total_s"] = time.perf_counter() - start
-    return Answer(question, month, written.draft, report, plan=planned.outcome.model_dump(),
-                  records=records, tool_errors=errors, llm_raw=raw, timings=timings,
-                  model=llm.model, writer_failed=written.failed,
-                  writer_errors=written.errors)
+    return Answer(question, month, verified.draft, verified.report,
+                  plan=planned.outcome.model_dump(), records=records, tool_errors=errors,
+                  llm_raw=raw, timings=timings, model=llm.model,
+                  writer_failed=written.failed, writer_errors=written.errors,
+                  draft_written=written.draft, citation_written=report,
+                  removed_sentences=verified.removed)

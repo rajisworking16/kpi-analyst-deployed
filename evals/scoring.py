@@ -105,10 +105,12 @@ def _plan_metrics(answer: dict[str, Any]) -> set[str]:
 
 def score_answer(q: EvalQuestion, answer: dict[str, Any],
                  expected_values: list[float] | None = None) -> dict[str, Any]:
-    draft = answer["draft"]
+    # Score what the writer produced, before verification removed anything: removing
+    # an unverified sentence protects readers, but must not improve the metrics.
+    draft = answer.get("draft_written") or answer["draft"]
     refused = answer["refusal"] is not None
     records = answer["records"]
-    cit = answer["citation"]
+    cit = answer.get("citation_written") or answer["citation"]
     row: dict[str, Any] = {
         "id": q.id, "split": q.split, "source": q.source, "kind": q.kind,
         "expect": q.expect, "question": q.question, "draft": draft, "refused": refused,

@@ -20,6 +20,22 @@ function CitationStatus({ item }: { item: PendingAnswer }) {
   );
 }
 
+// Sentences verification removed before this draft was shown: a reviewer should
+// know the writer stated something the query results don't support.
+function RemovedSentences({ sentences }: { sentences: string[] }) {
+  if (!sentences.length) return null;
+  return (
+    <details className="bad" open>
+      <summary>Removed by verification ({sentences.length}): not supported by the results</summary>
+      <ul>
+        {sentences.map((s, i) => (
+          <li key={i}>{s}</li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 function ReviewItem({
   item,
   onDecide,
@@ -35,6 +51,7 @@ function ReviewItem({
         #{item.id} asked by {item.asked_by} · <CitationStatus item={item} />
       </p>
       <AnswerText text={item.payload.draft} />
+      <RemovedSentences sentences={item.payload.removed_sentences ?? []} />
       <Sources records={item.payload.records} />
       <div className="actions">
         <input

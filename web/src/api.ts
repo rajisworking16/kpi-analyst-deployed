@@ -37,6 +37,9 @@ export interface AnswerPayload {
   citation: CitationReport;
   refusal: { category: string; reason: string } | null;
   records: QueryRecord[];
+  // Sentences removed by post-generation verification (unverified number or bad
+  // citation). Older answers stored before verification existed don't have it.
+  removed_sentences?: string[];
 }
 
 export interface PendingAnswer {

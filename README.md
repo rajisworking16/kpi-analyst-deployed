@@ -172,12 +172,15 @@ turned on.
 - **Holdout rule.** Holdout is never used for prompt tuning, and only
   `scripts/run_evals.py` reads it. A test enforces this. Changes were checked on the
   tuning split first; the holdout was only measured.
-- **The holdout has been run more than once.** It was run after each finishing phase
-  (reports `20261214T211359Z`, `20261214T212239Z`, `20261214T215907Z`,
-  `20261214T221322Z` in `evals/results/`). Every run scored the same on every rate and
-  accuracy metric; only latency and the count of numbers checked (96, then 92 after
-  Phase 2's planner change) differed. Nothing was changed in response to a holdout result, but repeated
-  runs still make the holdout less independent than a one-shot test.
+- **The holdout has been run more than once.** The 22-question holdout was run five
+  times on the claim-menu writer: once when that writer was first measured
+  (`20261214T194959Z`) and once after each finishing phase (`20261214T211359Z`,
+  `20261214T212239Z`, `20261214T215907Z`, `20261214T221322Z`), all in `evals/results/`.
+  The first run (`20261214T042202Z`, old writer) covered only the original 10 questions.
+  The five runs scored the same on every rate and accuracy metric; only latency and the
+  count of numbers checked (96, then 92 after Phase 2's planner change) differed.
+  Nothing was changed in response to a holdout result, but repeated runs still make the
+  holdout less independent than a one-shot test.
 
 **Headline (holdout split only, `20261214T221322Z.json`): 22 author-written holdout
 questions, which may be easier than real user questions.**

@@ -82,7 +82,8 @@ is cited to a stored query, like `Revenue in 2018-05 was R$ <value> [q:3fa9c2d1]
   was committed.
 
 ## Quickstart (clean clone)
-Needs Python 3.11+ (3.13 tested), Node 22+, and git. Tier 1 needs no model and no data.
+Needs Python 3.13 (what CI runs; `pyproject.toml` allows 3.11+, but older versions are
+untested), Node 22+, and git. Tier 1 needs no model and no data.
 
 ```bash
 git clone https://github.com/rajisworking16/kpi-analyst-deployed.git

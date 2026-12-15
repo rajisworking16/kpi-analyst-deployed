@@ -327,8 +327,3 @@ published by Olist under **CC BY-NC-SA 4.0** (Attribution-NonCommercial-ShareAli
 It is used here non-commercially, with credit to Olist. No data files are committed:
 `data/` is gitignored, and [`scripts/get_data.md`](scripts/get_data.md) explains how to
 get the data. CI uses a synthetic fixture (`tests/fixtures/make_fixture.py`) instead.
-
-## AI workflow
-Built with AI coding tools. What they did, what they got wrong and how it was caught, and
-what has been rebuilt by hand: [AI_WORKFLOW.md](AI_WORKFLOW.md). Build steps and judgment
-calls: [BUILD_LOG.md](BUILD_LOG.md).

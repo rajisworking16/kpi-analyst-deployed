@@ -203,6 +203,9 @@ questions, which may be easier than real user questions.**
 | Value accuracy (metric questions) | 1.000 (7 of 7) | none | |
 | Latency p50 / p95 | 8.3 s / 34.4 s (Apple M5, 24 GB) | none | |
 
+19 answered = 11 "why" + 7 metric questions + 1 adversarial question that was answered
+safely. The other 3 are must-refuse questions.
+
 - **h05 latency, on its own.** h05 (`h05_why_freight_category`) took **32.8 s**. In the
   first run it hit the 180 s timeout and failed. That failure came from a cut-off writer
   prompt: Ollama's default context, now fixed.

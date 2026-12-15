@@ -1,12 +1,39 @@
 # kpi-analyst-deployed
 
+[![ci](https://github.com/rajisworking16/kpi-analyst-deployed/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rajisworking16/kpi-analyst-deployed/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Python 3.13](https://img.shields.io/badge/python-3.13-blue.svg)
+![Local LLM: Ollama](https://img.shields.io/badge/LLM-Ollama%20(local)-black.svg)
+
+A governed metric-answering agent: a local LLM picks typed tools from a metric
+catalogue, code computes and writes every number, each number is cited to a stored
+query, and a human approves an answer before stakeholders see it.
+
 **Status:** Built, awaiting live run. Not used by any team yet. Eval numbers below are
 measured on the public Olist data with a local model (see [Evals](#evals)).
+
+**Contents:** [What it does](#what-it-does) · [Why it's built this way](#why-its-built-this-way) ·
+[Quickstart](#quickstart-clean-clone) · [Evals](#evals) · [Limitations](#limitations) ·
+[Data license](#data-license) · [AI workflow](#ai-workflow)
 
 ## What it does
 Ask a business question about the e-commerce metrics ("Why did revenue drop?", "What was
 the late delivery rate in 2018-04?") and get a short written answer in which every number
 is cited to a stored query, like `Revenue in 2018-05 was R$ <value> [q:3fa9c2d1].`
+
+```mermaid
+flowchart LR
+    Q[Question] --> P["Planner (LLM)<br/>picks a tool call or refuses"]
+    P -->|refusal| R[Fixed refusal text]
+    P -->|tool call| T["Typed tools<br/>catalogue SQL templates"]
+    T --> D[(DuckDB, read-only)]
+    T --> W["Writer (LLM)<br/>picks claims from a menu"]
+    W --> C["Renderer (code)<br/>writes sentences and [q:id] markers"]
+    C --> K["Citation checker<br/>deterministic Python"]
+    K --> A{"Human review"}
+    A -->|approved| S[Stakeholder sees answer]
+    A -->|rejected| X[Never shown]
+```
 
 - **Typed tools, no LLM-written SQL.** The LLM (Ollama, `qwen2.5:7b` by default) only picks
   tools from a metric catalogue: `get_metric`, `compare_periods`, `breakdown_change`,

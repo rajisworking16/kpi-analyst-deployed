@@ -35,7 +35,7 @@ The owner (Pranav) will learn this codebase module by module after it's built, r
 ```
 app/
   catalogue/      # loads + validates metrics.yaml (Pydantic)
-  tools/          # typed tools: get_metric, list_metrics, compare_periods
+  tools/          # typed tools: get_metric, list_metrics, compare_periods, breakdown_change
   planner/        # LLM prompt -> ToolCall | Refusal
   writer/         # LLM drafts answer with [q:<id>] citation markers
   citations/      # deterministic number-to-query checker

@@ -250,12 +250,13 @@ payment type), and half of v1_s11 (two planted changes; the late-delivery driver
 the top 3 but not first).
 
 **v1 questions (tuning set).** This table is not a headline: these questions were used
-for tuning.
+for tuning. Both columns score the same v2 answers; it compares two number-matching
+rules, not v2 against v1's own results.
 
-| Metric | v2 (rule A) | v1 method |
+| Metric | Rule A (strict) | v1's matching rule (looser) |
 |---|---|---|
 | Unsupported-number rate | 0.000 | 0.000 |
-| Top-1 / top-3 accuracy | 0.792 / 0.833 | same scorer |
+| Top-1 / top-3 accuracy | 0.792 / 0.833 | not applicable: one scorer for both |
 
 **History: the first run** (`20261214T042202Z.json`, git `ef2f67f`, old free-text
 writer) missed three holdout thresholds, on a 10-question holdout.

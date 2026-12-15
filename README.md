@@ -62,11 +62,12 @@ is cited to a stored query, like `Revenue in 2018-05 was R$ <value> [q:3fa9c2d1]
   unless `ALLOW_REMOTE_LLM=true` is set on purpose.
 - **Two-tier eval gate, and its trade-off.** Running a real model on every pull request is
   slow, and it needs the real data, which CI must not see. So the gate has two tiers:
-  - **Tier 1 (CI, every push).** Tier 1 runs:
-    - every unit test, on a synthetic fixture database
+  - **Tier 1 (CI, every push to main and every pull request).** Tier 1 runs:
+    - every unit test, on a synthetic fixture database, with a coverage floor of 85%
     - the citation checker tests
     - a replay of recorded model outputs through the parser, tools and checker
-    - ruff, tsc and Vitest
+    - ruff and mypy (Python), tsc and Vitest (web), and the production UI build
+    - a secret and data scan over tracked files and the full git history
     - a **freshness check**
 
     The freshness check fails CI if the committed Tier 2 results are older, by git commit
@@ -87,7 +88,8 @@ Needs Python 3.11+ (3.13 tested), Node 22+, and git. Tier 1 needs no model and n
 git clone https://github.com/rajisworking16/kpi-analyst-deployed.git
 cd kpi-analyst-deployed
 make setup        # .venv, pip install, npm install in web/
-make test         # pytest + ruff + freshness check + vitest + tsc (fixture data only)
+make test         # pytest + coverage, ruff, mypy, secret scan, vitest, tsc, UI build,
+                  # freshness check (fixture data only)
 ```
 
 To run the app on real data:

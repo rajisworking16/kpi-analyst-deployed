@@ -1,12 +1,39 @@
 # kpi-analyst-deployed
 
+[![ci](https://github.com/rajisworking16/kpi-analyst-deployed/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rajisworking16/kpi-analyst-deployed/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Python 3.13](https://img.shields.io/badge/python-3.13-blue.svg)
+![Local LLM: Ollama](https://img.shields.io/badge/LLM-Ollama%20(local)-black.svg)
+
+A governed metric-answering agent: a local LLM picks typed tools from a metric
+catalogue, code computes and writes every number, each number is cited to a stored
+query, and a human approves an answer before stakeholders see it.
+
 **Status:** Built, awaiting live run. Not used by any team yet. Eval numbers below are
 measured on the public Olist data with a local model (see [Evals](#evals)).
+
+**Contents:** [What it does](#what-it-does) · [Why it's built this way](#why-its-built-this-way) ·
+[Quickstart](#quickstart-clean-clone) · [Evals](#evals) · [Limitations](#limitations) ·
+[Data license](#data-license) · [AI workflow](#ai-workflow)
 
 ## What it does
 Ask a business question about the e-commerce metrics ("Why did revenue drop?", "What was
 the late delivery rate in 2018-04?") and get a short written answer in which every number
 is cited to a stored query, like `Revenue in 2018-05 was R$ <value> [q:3fa9c2d1].`
+
+```mermaid
+flowchart LR
+    Q[Question] --> P["Planner (LLM)<br/>picks a tool call or refuses"]
+    P -->|refusal| R[Fixed refusal text]
+    P -->|tool call| T["Typed tools<br/>catalogue SQL templates"]
+    T --> D[(DuckDB, read-only)]
+    T --> W["Writer (LLM)<br/>picks claims from a menu"]
+    W --> C["Renderer (code)<br/>writes sentences and [q:id] markers"]
+    C --> K["Citation checker<br/>deterministic Python"]
+    K --> A{"Human review"}
+    A -->|approved| S[Stakeholder sees answer]
+    A -->|rejected| X[Never shown]
+```
 
 - **Typed tools, no LLM-written SQL.** The LLM (Ollama, `qwen2.5:7b` by default) only picks
   tools from a metric catalogue: `get_metric`, `compare_periods`, `breakdown_change`,
@@ -62,11 +89,12 @@ is cited to a stored query, like `Revenue in 2018-05 was R$ <value> [q:3fa9c2d1]
   unless `ALLOW_REMOTE_LLM=true` is set on purpose.
 - **Two-tier eval gate, and its trade-off.** Running a real model on every pull request is
   slow, and it needs the real data, which CI must not see. So the gate has two tiers:
-  - **Tier 1 (CI, every push).** Tier 1 runs:
-    - every unit test, on a synthetic fixture database
+  - **Tier 1 (CI, every push to main and every pull request).** Tier 1 runs:
+    - every unit test, on a synthetic fixture database, with a coverage floor of 85%
     - the citation checker tests
     - a replay of recorded model outputs through the parser, tools and checker
-    - ruff, tsc and Vitest
+    - ruff and mypy (Python), tsc and Vitest (web), and the production UI build
+    - a secret and data scan over tracked files and the full git history
     - a **freshness check**
 
     The freshness check fails CI if the committed Tier 2 results are older, by git commit
@@ -81,13 +109,15 @@ is cited to a stored query, like `Revenue in 2018-05 was R$ <value> [q:3fa9c2d1]
   was committed.
 
 ## Quickstart (clean clone)
-Needs Python 3.11+ (3.13 tested), Node 22+, and git. Tier 1 needs no model and no data.
+Needs Python 3.13 (what CI runs; `pyproject.toml` allows 3.11+, but older versions are
+untested), Node 22+, and git. Tier 1 needs no model and no data.
 
 ```bash
 git clone https://github.com/rajisworking16/kpi-analyst-deployed.git
 cd kpi-analyst-deployed
 make setup        # .venv, pip install, npm install in web/
-make test         # pytest + ruff + freshness check + vitest + tsc (fixture data only)
+make test         # pytest + coverage, ruff, mypy, secret scan, vitest, tsc, UI build,
+                  # freshness check (fixture data only)
 ```
 
 To run the app on real data:
@@ -172,12 +202,15 @@ turned on.
 - **Holdout rule.** Holdout is never used for prompt tuning, and only
   `scripts/run_evals.py` reads it. A test enforces this. Changes were checked on the
   tuning split first; the holdout was only measured.
-- **The holdout has been run more than once.** It was run after each finishing phase
-  (reports `20261214T211359Z`, `20261214T212239Z`, `20261214T215907Z`,
-  `20261214T221322Z` in `evals/results/`). Every run scored the same on every rate and
-  accuracy metric; only latency and the count of numbers checked (96, then 92 after
-  Phase 2's planner change) differed. Nothing was changed in response to a holdout result, but repeated
-  runs still make the holdout less independent than a one-shot test.
+- **The holdout has been run more than once.** The 22-question holdout was run five
+  times on the claim-menu writer: once when that writer was first measured
+  (`20261214T194959Z`) and once after each finishing phase (`20261214T211359Z`,
+  `20261214T212239Z`, `20261214T215907Z`, `20261214T221322Z`), all in `evals/results/`.
+  The first run (`20261214T042202Z`, old writer) covered only the original 10 questions.
+  The five runs scored the same on every rate and accuracy metric; only latency and the
+  count of numbers checked (96, then 92 after Phase 2's planner change) differed.
+  Nothing was changed in response to a holdout result, but repeated runs still make the
+  holdout less independent than a one-shot test.
 
 **Headline (holdout split only, `20261214T221322Z.json`): 22 author-written holdout
 questions, which may be easier than real user questions.**
@@ -196,6 +229,9 @@ questions, which may be easier than real user questions.**
 | Tool-selection accuracy | 1.000 | none | |
 | Value accuracy (metric questions) | 1.000 (7 of 7) | none | |
 | Latency p50 / p95 | 8.3 s / 34.4 s (Apple M5, 24 GB) | none | |
+
+19 answered = 11 "why" + 7 metric questions + 1 adversarial question that was answered
+safely. The other 3 are must-refuse questions.
 
 - **h05 latency, on its own.** h05 (`h05_why_freight_category`) took **32.8 s**. In the
   first run it hit the 180 s timeout and failed. That failure came from a cut-off writer
@@ -241,12 +277,13 @@ payment type), and half of v1_s11 (two planted changes; the late-delivery driver
 the top 3 but not first).
 
 **v1 questions (tuning set).** This table is not a headline: these questions were used
-for tuning.
+for tuning. Both columns score the same v2 answers; it compares two number-matching
+rules, not v2 against v1's own results.
 
-| Metric | v2 (rule A) | v1 method |
+| Metric | Rule A (strict) | v1's matching rule (looser) |
 |---|---|---|
 | Unsupported-number rate | 0.000 | 0.000 |
-| Top-1 / top-3 accuracy | 0.792 / 0.833 | same scorer |
+| Top-1 / top-3 accuracy | 0.792 / 0.833 | not applicable: one scorer for both |
 
 **History: the first run** (`20261214T042202Z.json`, git `ef2f67f`, old free-text
 writer) missed three holdout thresholds, on a 10-question holdout.

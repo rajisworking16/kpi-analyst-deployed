@@ -1,9 +1,9 @@
 # Tier 2 results: how to produce them
 
-The first run is committed as `20261214T042202Z.json`, and the gate is now
-`enforce: true`. A new run is required after any change to `app/planner`,
-`app/writer`, `app/tools`, `app/llm` or `catalogue/`, otherwise the freshness check
-fails CI.
+Tier 2 runs are committed in this folder, and the gate is `enforce: true`. The
+freshness check reads the newest `*.json` here by git commit time. A new run is
+required after any change to `app/planner`, `app/writer`, `app/tools`, `app/llm` or
+`catalogue/`, otherwise the freshness check fails CI.
 
 ## To produce results
 ```bash

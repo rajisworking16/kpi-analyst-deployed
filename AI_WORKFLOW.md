@@ -111,4 +111,4 @@ Intentionally blank until the January 2027 rebuild-by-hand pass. No part of this
 - **Operations.** Local only, no structured logging, tracing or deployment setup (FIELD_NOTES.md, Logging, Deployment).
 - **Citation check blind spots.** Sign and direction words are not verified by the checker, and whole numbers 0 to 10 are skipped (README Limitations).
 - **Attribution edge cases.** `breakdown_change` can call a change concentrated when segments offset (v1_s10), and shares are approximate when segments overlap (README Limitations).
-- **The eval numbers as a quality claim.** 22 author-written holdout questions, run four times during finishing, one model on one machine, public data only. Not evidence of how it does on a real team's questions.
+- **The eval numbers as a quality claim.** 22 author-written holdout questions, run five times on the final writer (four of them during finishing), one model on one machine, public data only. Not evidence of how it does on a real team's questions.
